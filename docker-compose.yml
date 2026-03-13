@@ -1,0 +1,117 @@
+services:
+  mqtt-broker:
+    image: eclipse-mosquitto:2
+    container_name: mqtt-broker
+    ports:
+    - 1883:1883
+    volumes:
+    - ./mosquitto/config:/mosquitto/config:Z
+    - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:Z
+    - plantpilot_mqtt_data:/mosquitto/data
+    - plantpilot_mqtt_log:/mosquitto/log
+    restart: unless-stopped
+    networks:
+    - plantpilot-net
+  mariadb:
+    image: mariadb:11
+    container_name: mariadb
+    ports:
+    - 3306:3306
+    environment:
+      MARIADB_DATABASE: smart_irrigation
+      MARIADB_USER: student
+      MARIADB_PASSWORD: student
+      MARIADB_ROOT_PASSWORD: student
+    volumes:
+    - plantpilot_mariadb_data:/var/lib/mysql
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - mariadb-admin ping -h 127.0.0.1 -uroot -p"student" || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+    - plantpilot-net
+  flask-server:
+    image: plantpilot_flask-server
+    build:
+      context: ./backend
+    container_name: flask-server
+    ports:
+    - 5000:5000
+    environment:
+      FLASK_ENV: production
+      FLASK_RUN_HOST: 0.0.0.0
+      FLASK_RUN_PORT: '5000'
+      MQTT_HOST: mqtt-broker
+      MQTT_PORT: '1883'
+      DB_HOST: mariadb
+      DB_PORT: '3306'
+      DB_NAME: smart_irrigation
+      DB_USER: student
+      DB_PASSWORD: student
+      OPENAI_API_KEY: put-openai-key-here
+      PROMETHEUS_MULTIPROC_DIR: /tmp
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      mqtt-broker:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+    - plantpilot-net
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+    - 9090:9090
+    command:
+    - --config.file=/etc/prometheus/prometheus.yml
+    - --storage.tsdb.path=/prometheus
+    - --web.enable-lifecycle
+    volumes:
+    - ./prometheus.yml:/etc/prometheus/prometheus.yml:Z
+    - plantpilot_prometheus_data:/prometheus
+    depends_on:
+      flask-server:
+        condition: service_started
+    extra_hosts:
+      host.docker.internal: host-gateway
+    restart: unless-stopped
+    networks:
+    - plantpilot-net
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+    - 3000:3000
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ALLOW_EMBEDDING: 'true'
+      GF_SERVER_HTTP_ADDR: 0.0.0.0
+      GF_SERVER_DOMAIN: localhost
+      GF_SERVER_ROOT_URL: http://localhost:3000
+      GF_SERVER_SERVE_FROM_SUB_PATH: 'false'
+    volumes:
+    - plantpilot_grafana_data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+    - plantpilot-net
+networks:
+  plantpilot-net:
+    driver: bridge
+volumes:
+  plantpilot_mariadb_data: {}
+  plantpilot_mqtt_data: {}
+  plantpilot_mqtt_log: {}
+  plantpilot_prometheus_data: {}
+  plantpilot_grafana_data: {}

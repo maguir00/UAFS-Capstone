@@ -120,11 +120,11 @@ CREATE TABLE IF NOT EXISTS irrigation_events (
         ON DELETE SET NULL
 );
 
-CREATE INDEX idx_sensor_readings_sensor_time
+CREATE INDEX IF NOT EXISTS idx_sensor_readings_sensor_time
     ON sensor_readings(sensor_id, recorded_at);
 
-CREATE INDEX idx_irrigation_events_garden_time
+CREATE INDEX IF NOT EXISTS idx_irrigation_events_garden_time
     ON irrigation_events(garden_id, started_at);
 
-CREATE INDEX idx_agent_decisions_garden_time
+CREATE INDEX IF NOT EXISTS idx_agent_decisions_garden_time
     ON agent_decisions(garden_id, decided_at);
