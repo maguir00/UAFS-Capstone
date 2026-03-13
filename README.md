@@ -303,6 +303,19 @@ sudo docker compose -f docker-compose.yml down -v
 
 ---
 
+# Starting Sensor Simulator
+
+To start the sensor simulator you either have to download all of the necessary packages or run it in the flask container.
+The second option is a lot easier as it already has all of the dependancies in it.
+
+This is the command to run it in the flask container:
+
+```bash
+sudo docker exec -it flask-server python simulate_sensors.py
+```
+
+---
+
 # Development Notes
 
 ## Regenerating configuration
@@ -334,6 +347,26 @@ docker logs grafana
 ```bash
 docker ps -a
 ```
+
+---
+
+## Checking DB inside container as an admin/root
+
+```bash
+sudo docker exec -it mariadb mariadb -u root -p
+```
+
+It will prompt for a password. It needs to match DB_ROOT_PASSWORD in .env.
+
+---
+
+## Checking DB inside container as a normal user
+
+```bash
+sudo docker exec -it mariadb mariadb -u student -p smart_irrigation
+```
+This is the command I used. change student to match your DB_USER environment variable in .env and smart_irrigation to match the DB_NAME in the same place.
+It will prompt for a password. It needs to match DB_PASSWORD in .env.
 
 ---
 

@@ -38,7 +38,7 @@ fi
 require_root_or_sudo
 echo "Detected openSUSE system."
 
-# ---------- Docker ----------
+#  Docker
 if need_cmd docker; then
     echo "Docker already installed: $(docker --version)"
 else
@@ -75,7 +75,7 @@ else
     echo "Added '$DOCKER_USER' to docker group. Log out and back in."
 fi
 
-# ---------- Python ----------
+# Python 
 if ! need_cmd python3; then
     run_root zypper --non-interactive install python3
 fi
@@ -88,13 +88,13 @@ if ! python3 -c "import yaml" >/dev/null 2>&1; then
     run_root zypper --non-interactive install python3-PyYAML || run_root python3 -m pip install PyYAML
 fi
 
-# ---------- Required dirs ----------
+# Required dirs 
 mkdir -p ./database/init
 mkdir -p ./mosquitto/config
 mkdir -p ./mosquitto/data
 mkdir -p ./mosquitto/log
 
-# ---------- Mosquitto config ----------
+# Mosquitto config
 if [ ! -f "./mosquitto/config/mosquitto.conf" ]; then
     cat > ./mosquitto/config/mosquitto.conf <<'EOF'
 listener 1883
@@ -106,7 +106,7 @@ EOF
     echo "Created default Mosquitto config at ./mosquitto/config/mosquitto.conf"
 fi
 
-# ---------- .env ----------
+# .env
 if [ ! -f ".env" ]; then
     cat > .env <<'EOF'
 # OpenAI
