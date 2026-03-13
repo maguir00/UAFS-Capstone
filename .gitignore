@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 .env
 grafana-data/
 prometheus-data/
@@ -5,3 +6,13 @@ mosquitto/data/
 mosquitto/log/
 __pycache__/
 *.pyc
+=======
+#Keep commented until we get actual sensitive data on it
+#.env
+#grafana-data/
+#prometheus-data/
+#mosquitto/data/
+#mosquitto/log/
+#__pycache__/
+#*.pyc
+>>>>>>> origin/main
