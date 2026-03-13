@@ -1,0 +1,5 @@
+flask
+mariadb
+paho-mqtt
+openai
+prometheus-client

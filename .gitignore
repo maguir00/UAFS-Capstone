@@ -1,0 +1,6 @@
+.env
+grafana-data/
+prometheus-data/
+mosquitto/data/
+mosquitto/log/
+__pycache__/
