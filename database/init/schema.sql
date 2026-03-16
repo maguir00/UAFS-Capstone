@@ -48,6 +48,8 @@ CREATE TABLE IF NOT EXISTS sensors (
 CREATE TABLE IF NOT EXISTS sensor_readings (
     reading_id BIGINT AUTO_INCREMENT PRIMARY KEY,
     sensor_id INT NOT NULL,
+    dashboard_id INT,
+    panel_id INT,
     value DECIMAL(10,2) NOT NULL,
     recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_sensor_readings_sensor
