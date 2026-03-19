@@ -1,0 +1,28 @@
+/* css/base.css - Base styles and layout */
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 45%, var(--bg-3) 100%);
+  color: #1f2937;
+  min-height: 100vh;
+}
+
+.navbar {
+  background: rgba(244, 251, 243, 0.92);
+  border-bottom: 1px solid rgba(71, 116, 71, 0.08);
+  backdrop-filter: blur(8px);
+}
+
+.navbar-brand {
+  color: var(--green-1);
+  font-weight: 700;
+}
+
+.page-wrap {
+  padding: 3rem 0 4rem;
+}
+
+.muted-text {
+  color: var(--text-soft);
+}

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlantPilot | Calendar</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  
+  <!-- CSS Files -->
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/calendar.css" />
+  <link rel="stylesheet" href="css/timeline.css" />
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg py-3">
+    <div class="container">
+      <a class="navbar-brand" href="index.html">🌿 PlantPilot</a>
+      <div class="d-flex gap-2">
+        <a class="btn btn-outline-garden" href="index.html">Home</a>
+        <button class="btn btn-garden" type="button" data-bs-toggle="modal" data-bs-target="#addEventModal">Add Event</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-wrap">
+    <div class="container">
+      <div class="mb-4">
+        <span class="soft-badge">Schedule & Planning</span>
+        <h1 class="hero-title mt-3">Garden Calendar</h1>
+        <p class="muted-text mt-3 mb-0">This version connects to your database, shows matching history data, and lets you click a day to add new garden events.</p>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="calendar-card">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+              <div>
+                <h3 class="section-heading mb-1" id="calendarMonthLabel">March 2026</h3>
+                <p class="muted-text mb-0">Click a day to view details or add new activity.</p>
+              </div>
+              <div class="d-flex gap-2 flex-wrap">
+                <button class="btn btn-outline-garden btn-sm" id="prevMonthBtn" type="button">← Prev</button>
+                <button class="btn btn-garden btn-sm" id="todayBtn" type="button">Today</button>
+                <button class="btn btn-outline-garden btn-sm" id="nextMonthBtn" type="button">Next →</button>
+              </div>
+            </div>
+
+            <div class="calendar-grid" id="calendarGrid">
+              <div class="day-name">Sun</div>
+              <div class="day-name">Mon</div>
+              <div class="day-name">Tue</div>
+              <div class="day-name">Wed</div>
+              <div class="day-name">Thu</div>
+              <div class="day-name">Fri</div>
+              <div class="day-name">Sat</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="calendar-card mb-4">
+            <h3 class="section-heading">Selected Day</h3>
+            <h4 class="mb-2" id="selectedDateLabel" style="color: var(--green-1); font-weight: 700;">March 19, 2026</h4>
+            <span class="soft-badge" id="selectedTypeLabel">Today</span>
+            <p class="muted-text mt-3 mb-3" id="selectedTaskText">Select a day to view details.</p>
+            <button class="btn btn-garden btn-sm" id="quickAddBtn" type="button">Add Event to This Date</button>
+          </div>
+
+          <div class="history-card mb-4">
+            <h3 class="section-heading">History Data for Selected Day</h3>
+            <div id="historyDetailsContainer">
+              <div class="history-box">
+                <h6>Loading...</h6>
+                <p class="mb-0 muted-text">Fetching history data from database.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="calendar-card">
+            <h3 class="section-heading">Upcoming Events</h3>
+            <div id="upcomingTasksList"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4 mt-1">
+        <div class="col-lg-6">
+          <div class="calendar-card">
+            <h3 class="section-heading">Legend</h3>
+            <ul class="mini-list">
+              <li><span class="legend-dot" style="background:#eef9ee;"></span>Watering event</li>
+              <li><span class="legend-dot" style="background:#fff8ea;"></span>Fertilizer or nutrients</li>
+              <li><span class="legend-dot" style="background:#eef5ff;"></span>Weather record</li>
+              <li><span class="legend-dot" style="background:#f8f2ea;"></span>Soil data</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="calendar-card">
+            <h3 class="section-heading">Database Integration</h3>
+            <p class="muted-text mb-0">Events are now saved to the database and persist across sessions. All calendar data is stored in MySQL and retrieved dynamically.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal fade" id="addEventModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius: 22px; border: 1px solid var(--card-border);">
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title" style="color: var(--green-1); font-weight: 700;">Add Garden Event</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body pt-3">
+          <form id="eventForm">
+            <div class="mb-3">
+              <label class="form-label">Date</label>
+              <input type="date" class="form-control" id="eventDate" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Event Type</label>
+              <select class="form-select" id="eventType" required>
+                <option value="water">Watering</option>
+                <option value="feed">Fertilizer</option>
+                <option value="weather">Weather</option>
+                <option value="soil">Soil Check</option>
+                <option value="task">General Task</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Short Label</label>
+              <input type="text" class="form-control" id="eventLabel" placeholder="Example: Water Tomatoes" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Details</label>
+              <textarea class="form-control" id="eventText" rows="3" placeholder="Write what happened or what needs to happen" required></textarea>
+            </div>
+            <div class="d-grid">
+              <button type="submit" class="btn btn-garden">Save Event</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/calendar.js"></script>
+  <script src="js/events.js"></script>
+</body>
+</html>
