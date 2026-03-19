@@ -222,6 +222,12 @@ username: admin
 password: admin
 ```
 
+There is a script that currently creates a dashboard with three panels in the flask server container. to run it you can use: 
+
+```bash
+sudo docker exec -it flask-server python create_dashboard.py
+```
+
 ---
 
 # Sensor Simulation

@@ -132,6 +132,7 @@ def build_docker_compose() -> dict:
         "mariadb": {
             "image": mariadb_image,
             "container_name": mariadb_container_name,
+            # Might need to remove this for security reasons
             "ports": [f"{mariadb_host_port}:{mariadb_container_port}"],
             "environment": {
                 "MARIADB_DATABASE": db_name,
@@ -180,6 +181,7 @@ def build_docker_compose() -> dict:
         "prometheus": {
             "image": prometheus_image,
             "container_name": prometheus_container_name,
+            # Might need to remove this for security reasons
             "ports": [f"{prometheus_host_port}:{prometheus_container_port}"],
             "command": [
                 "--config.file=/etc/prometheus/prometheus.yml",

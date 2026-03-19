@@ -12,6 +12,15 @@ MQTT_HOST = os.getenv("MQTT_HOST", "mqtt-broker")
 MQTT_PORT = int(os.getenv("MQTT_PORT", 1883))
 MQTT_TOPIC = os.getenv("MQTT_TOPIC", "plantpilot/sensors")
 
+GRAFANA_PUBLIC_URL = os.getenv("GRAFANA_PUBLIC_URL", "http://localhost:3000")
+GRAFANA_DASHBOARD_UID = os.getenv("GRAFANA_DASHBOARD_UID", "plantpilot-live")
+
+PANEL_CONFIG = [
+    {"id": 1, "title": "Soil Moisture"},
+    {"id": 2, "title": "Temperature"},
+    {"id": 3, "title": "Humidity"},
+]
+
 latest_data = {
     "soil_moisture": 0.0,
     "temperature": 0.0,
@@ -23,9 +32,11 @@ soil_moisture_gauge = Gauge("soil_moisture_percent", "Soil moisture percentage")
 temperature_gauge = Gauge("temperature_fahrenheit", "Temperature in Fahrenheit")
 humidity_gauge = Gauge("humidity_percent", "Humidity percentage")
 
+
 def on_connect(client, userdata, flags, rc):
     print("Connected to MQTT broker with result code", rc)
     client.subscribe(MQTT_TOPIC)
+
 
 def on_message(client, userdata, msg):
     global latest_data
@@ -41,6 +52,7 @@ def on_message(client, userdata, msg):
     except Exception as e:
         print("Error handling MQTT message:", e)
 
+
 def mqtt_loop():
     client = mqtt.Client()
     client.on_connect = on_connect
@@ -48,17 +60,63 @@ def mqtt_loop():
     client.connect(MQTT_HOST, MQTT_PORT, 60)
     client.loop_forever()
 
+
+def build_panel_url(panel_id: int, cache_buster: int) -> str:
+    return (
+        f"{GRAFANA_PUBLIC_URL}/d-solo/{GRAFANA_DASHBOARD_UID}/plantpilot-live"
+        f"?orgId=1"
+        f"&panelId={panel_id}"
+        f"&from=now-5m"
+        f"&to=now"
+        f"&refresh=5s"
+        f"&timezone=browser"
+        f"&cb={cache_buster}"
+    )
+
+
 @app.route("/")
 def home():
+    timestamp = int(time.time())
+    panels = [
+        {
+            "title": panel["title"],
+            "src": build_panel_url(panel["id"], timestamp)
+        }
+        for panel in PANEL_CONFIG
+    ]
+
     return render_template_string("""
     <!DOCTYPE html>
     <html>
     <head>
         <title>PlantPilot Dashboard</title>
         <style>
-            body { font-family: Arial, sans-serif; margin: 2rem; }
-            .card { border: 1px solid #ccc; padding: 1rem; margin-bottom: 1rem; border-radius: 8px; }
-            iframe { width: 100%; height: 600px; border: none; }
+            body {
+                font-family: Arial, sans-serif;
+                margin: 2rem;
+                background: #f8f9fa;
+            }
+            .card {
+                border: 1px solid #ccc;
+                padding: 1rem;
+                margin-bottom: 1rem;
+                border-radius: 8px;
+                background: white;
+            }
+            iframe {
+                width: 100%;
+                height: 400px;
+                border: none;
+            }
+            h1, h2 {
+                margin-top: 0;
+            }
+            pre {
+                background: #f4f4f4;
+                padding: 1rem;
+                border-radius: 6px;
+                overflow-x: auto;
+            }
         </style>
     </head>
     <body>
@@ -69,15 +127,17 @@ def home():
             <pre id="sensor-data">Loading...</pre>
         </div>
 
+        {% for panel in panels %}
         <div class="card">
-            <h2>Grafana Dashboard</h2>
-            <iframe 
-                src="http://localhost:3000/d-solo/ad6t8ll/capstone?orgId=1&panelId=1&from=now-5m&to=now&refresh=5s&timezone=browser&cb={{ timestamp }}"
-                width="100%" 
-                height="400" 
+            <h2>{{ panel.title }}</h2>
+            <iframe
+                src="{{ panel.src }}"
+                width="100%"
+                height="400"
                 frameborder="0">
             </iframe>
         </div>
+        {% endfor %}
 
         <script>
             async function loadData() {
@@ -92,15 +152,18 @@ def home():
         </script>
     </body>
     </html>
-    """, timestamp=int(time.time()))
+    """, panels=panels)
+
 
 @app.route("/api/latest")
 def api_latest():
     return jsonify(latest_data)
 
+
 @app.route("/metrics")
 def metrics():
     return generate_latest(), 200, {"Content-Type": CONTENT_TYPE_LATEST}
+
 
 if __name__ == "__main__":
     threading.Thread(target=mqtt_loop, daemon=True).start()
