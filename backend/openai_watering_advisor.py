@@ -32,6 +32,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--soil-moisture", type=float, help="Soil moisture percentage")
     parser.add_argument("--temperature", type=float, help="Air temperature in Fahrenheit")
     parser.add_argument("--humidity", type=float, help="Humidity percentage")
+    parser.add_argument("--nitrogen", type=float, help="Nitrogen reading (N)")
+    parser.add_argument("--phosphorus", type=float, help="Phosphorus reading (P)")
+    parser.add_argument("--potassium", type=float, help="Potassium reading (K)")
     parser.add_argument(
         "--model",
         type=str,
@@ -57,6 +60,12 @@ def build_sensor_payload(args: argparse.Namespace) -> Dict[str, Any]:
         missing.append("--temperature")
     if args.humidity is None:
         missing.append("--humidity")
+    if args.nitrogen is None:
+        missing.append("--nitrogen")
+    if args.phosphorus is None:
+        missing.append("--phosphorus")
+    if args.potassium is None:
+        missing.append("--potassium")
 
     if missing:
         flags = ", ".join(missing)
@@ -69,13 +78,17 @@ def build_sensor_payload(args: argparse.Namespace) -> Dict[str, Any]:
         "soil_moisture": round(args.soil_moisture, 2),
         "temperature": round(args.temperature, 2),
         "humidity": round(args.humidity, 2),
+        "nitrogen": round(args.nitrogen, 2),
+        "phosphorus": round(args.phosphorus, 2),
+        "potassium": round(args.potassium, 2),
     }
 
 
 def build_prompt(sensor_payload: Dict[str, Any]) -> str:
     return (
         "You are a greenhouse irrigation advisor. "
-        "Given sensor values, output ONLY valid JSON with this exact schema: "
+        "Given sensor values, including soil moisture, temperature, humidity, and NPK, "
+        "output ONLY valid JSON with this exact schema: "
         "{\"water_pct\": number, \"food_pct\": number, "
         "\"total_seconds\": number, \"reason\": string}. "
         "Rules: water_pct + food_pct must equal 100. "
