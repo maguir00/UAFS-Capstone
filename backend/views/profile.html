@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlantPilot | Profile</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <section class="page active">
+    <div class="container">
+      <div class="nav-top">
+        <div class="brand">Plant<span>Pilot</span></div>
+        <div class="button-row" style="margin-bottom:0;">
+          <button class="btn btn-secondary" onclick="window.location.href='/'">Home</button>
+          <button class="btn btn-secondary" onclick="window.location.href='/logout'">Log Out</button>
+        </div>
+      </div>
+
+      <div class="hero">
+        <div class="container" style="max-width:700px; margin:auto; text-align:left;">
+          <div class="badge">Your Profile</div>
+          <h1>{{ user_data.name if user_data else 'Unknown User' }}</h1>
+          <p class="lead">Manage your account, garden preferences, and monitoring setup.</p>
+
+          <div class="glass-card" style="padding:30px; margin-top:20px;">
+            {% if user_data %}
+              <h3>Account Details</h3>
+              <p><strong>User ID:</strong> {{ user_data.user_id }}</p>
+              <p><strong>Name:</strong> {{ user_data.name }}</p>
+              <p><strong>Email:</strong> {{ user_data.email }}</p>
+              <p><strong>Joined:</strong> {{ user_data.created_at }}</p>
+
+              <h3>Preferences</h3>
+              <p><strong>Preferred units:</strong> {{ user_data.preferred_units or 'imperial' }}</p>
+              <p><strong>Plant profile:</strong> {{ user_data.plant_type_profile or 'Default' }}</p>
+              <p><strong>Watering sensitivity:</strong> {{ user_data.watering_sensitivity or 'Normal' }}</p>
+              <p><strong>Email alerts:</strong> {{ 'Enabled' if user_data.email_alerts else 'Disabled' }}</p>
+              <p><strong>SMS alerts:</strong> {{ 'Enabled' if user_data.sms_alerts else 'Disabled' }}</p>
+
+              <hr />
+              <h3>Update preferences</h3>
+              <form method="post" action="/profile/update" style="display:grid; gap:12px;">
+                <label>
+                  Preferred units
+                  <select name="preferred_units">
+                    <option value="imperial" {% if user_data.preferred_units == 'imperial' %}selected{% endif %}>Imperial</option>
+                    <option value="metric" {% if user_data.preferred_units == 'metric' %}selected{% endif %}>Metric</option>
+                  </select>
+                </label>
+                <label>
+                  Plant type profile
+                  <input type="text" name="plant_type_profile" value="{{ user_data.plant_type_profile or '' }}" />
+                </label>
+                <label>
+                  Watering sensitivity
+                  <select name="watering_sensitivity">
+                    <option value="low" {% if user_data.watering_sensitivity == 'low' %}selected{% endif %}>Low</option>
+                    <option value="normal" {% if user_data.watering_sensitivity == 'normal' %}selected{% endif %}>Normal</option>
+                    <option value="high" {% if user_data.watering_sensitivity == 'high' %}selected{% endif %}>High</option>
+                  </select>
+                </label>
+                <label>
+                  <input type="checkbox" name="email_alerts" value="1" {% if user_data.email_alerts %}checked{% endif %} /> Email alerts
+                </label>
+                <label>
+                  <input type="checkbox" name="sms_alerts" value="1" {% if user_data.sms_alerts %}checked{% endif %} /> SMS alerts
+                </label>
+                <button type="submit" class="btn btn-primary" style="width:160px;">Save Preferences</button>
+              </form>
+
+            {% else %}
+              <p>Unable to load user profile. Please <a href="/logout">log in</a> again.</p>
+            {% endif %}
+          </div>
+
+          <p style="margin-top: 20px;">
+            <a href="/" class="btn btn-primary">Return to Dashboard</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

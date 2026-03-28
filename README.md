@@ -380,3 +380,36 @@ It will prompt for a password. It needs to match DB_PASSWORD in .env.
 - Prometheus  
 - Grafana  
 - OpenAI API (for decision agent)
+## Flask + MariaDB Environment Variables (for local/docker usage)
+
+In the `.env` file or shell environment, set the following variables for Flask auth and DB connection:
+
+```env
+FLASK_SECRET_KEY=some_secure_random_value
+MARIADB_HOST=mariadb
+MARIADB_PORT=3306
+MARIADB_USER=root
+MARIADB_PASSWORD=your_db_password
+MARIADB_DATABASE=smart_irrigation
+```
+
+If you run Flask directly, use:
+
+```bash
+export FLASK_SECRET_KEY=...
+export MARIADB_HOST=127.0.0.1
+export MARIADB_USER=root
+export MARIADB_PASSWORD=...
+export MARIADB_DATABASE=smart_irrigation
+python3 backend/app.py
+```
+
+In Docker Compose, map these values to the `flask-server` service environment.
+
+## User flow after setup
+
+1. Start stack: `./setup.sh`
+2. Visit `http://localhost:5000`
+3. Sign up and log in
+4. Visit `/profile` and adjust settings
+```
