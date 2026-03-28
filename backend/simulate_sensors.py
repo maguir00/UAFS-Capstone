@@ -18,6 +18,9 @@ def generate_sensor_data():
         "soil_moisture": round(random.uniform(25.0, 80.0), 2),
         "temperature": round(random.uniform(60.0, 95.0), 2),   # Fahrenheit
         "humidity": round(random.uniform(30.0, 90.0), 2),
+        "nitrogen": round(random.uniform(10.0, 80.0), 2),
+        "phosphorus": round(random.uniform(10.0, 80.0), 2),
+        "potassium": round(random.uniform(10.0, 80.0), 2),
         "timestamp": int(time.time())
     }
 
