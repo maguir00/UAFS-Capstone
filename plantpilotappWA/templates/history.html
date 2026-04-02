@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlantPilot | History</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}" />
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg py-3">
+    <div class="container">
+      <a class="navbar-brand" href="{{ url_for('home') }}">🌿 PlantPilot</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('calendar') }}">Calendar</a></li>
+          <li class="nav-item"><a class="nav-link active" href="{{ url_for('history') }}">History</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Login</a></li>
+          <li class="nav-item"><a class="btn btn-garden" href="{{ url_for('signup') }}">Sign Up</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <section class="page-section">
+    <div class="container">
+      <div class="mb-4">
+        <span class="soft-badge">Garden Records</span>
+        <h2 class="hero-title mt-3" style="font-size: clamp(2rem, 3vw, 3rem);">Garden History</h2>
+        <p class="page-subtext mt-3">
+          Review fertilizer usage history, weekly progress, monthly totals, and a full list of past garden events in one place.
+        </p>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="stat-box"><h3>6</h3><p>Fertilizer Uses</p></div></div>
+        <div class="col-md-3"><div class="stat-box"><h3>4</h3><p>Waterings This Week</p></div></div>
+        <div class="col-md-3"><div class="stat-box"><h3>18</h3><p>Events This Month</p></div></div>
+        <div class="col-md-3"><div class="stat-box"><h3>128</h3><p>Total Records Logged</p></div></div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="card-stack">
+            <div class="history-card mb-4">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="section-heading mb-0">Fertilizer Usage History</h3>
+                <span class="soft-badge">Soil Additives</span>
+              </div>
+              <div class="row g-3 mb-4">
+                <div class="col-md-4"><div class="stat-box"><h3>Mar 12</h3><p>Last Added</p></div></div>
+              </div>
+              <div class="table-responsive">
+                <table class="table align-middle history-table mb-0">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Nutrient Mix</th>
+                      <th>Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>March 12, 2026</td><td>Organic Fertilizer</td><td>2 cups</td>/tr>
+                    <tr><td>February 28, 2026</td><td>Liquid Nutrients</td><td>1 top layer</td></tr>
+                    <tr><td>February 15, 2026</td><td>Liquid Nutrients</td><td>500 ml</td>/tr>
+                    <tr><td>February 1, 2026</td><td>Starter Fertilizer</td><td>3 cups</td></tr>
+                    <tr><td>January 18, 2026</td><td>Phosphurus Blend</td><td>250 ml</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="history-card mb-4">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="section-heading mb-0">Weekly Summary</h3>
+                <span class="soft-badge">Last 7 Days</span>
+              </div>
+              <div class="row g-3">
+                <div class="col-md-6"><div class="stat-box"><h3>4</h3><p>Watering Events</p></div></div>
+                <div class="col-md-6"><div class="stat-box"><h3>1</h3><p>Fertilizer Application</p></div></div>
+                <div class="col-md-6"><div class="stat-box"><h3>72°F</h3><p>Average Temperature</p></div></div>
+                <div class="col-md-6"><div class="stat-box"><h3>36%</h3><p>Average Soil Moisture</p></div></div>
+              </div>
+              <div class="mt-4">
+                <p class="muted-text mb-2">This week the garden stayed mostly stable with moderate moisture, one fertilizer addition, and regular watering support.</p>
+                <p class="muted-text mb-0">Best improvement area: monitor dry afternoons so watering can be adjusted sooner when temperatures rise.</p>
+              </div>
+            </div>
+
+            <div class="history-card mb-4">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="section-heading mb-0">Monthly Summary</h3>
+                <span class="soft-badge">March 2026</span>
+              </div>
+              <div class="row g-3 mb-4">
+                <div class="col-md-3"><div class="stat-box"><h3>12</h3><p>Total Waterings</p></div></div>
+                <div class="col-md-3"><div class="stat-box"><h3>2</h3><p>Fertilizer Uses</p></div></div>
+                <div class="col-md-3"><div class="stat-box"><h3>8</h3><p>Weather Logs</p></div></div>
+                <div class="col-md-3"><div class="stat-box"><h3>5</h3><p>Soil Checks</p></div></div>
+              </div>
+              <div class="table-responsive">
+                <table class="table align-middle history-table mb-0">
+                  <thead>
+                    <tr>
+                      <th>Category</th>
+                      <th>Total</th>
+                      <th>Most Recent</th>
+                      <th>Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>Watering</td><td>12</td><td>March 15, 2026</td><td>Mostly consistent with one rain skip.</td></tr>
+                    <tr><td>Fertilizer</td><td>2</td><td>March 12, 2026</td><td>Stayed on bi-weekly schedule.</td></tr>
+                    <tr><td>Weather Entries</td><td>8</td><td>March 15, 2026</td><td>Conditions were mild overall.</td></tr>
+                    <tr><td>Soil Readings</td><td>5</td><td>March 15, 2026</td><td>Moisture trended slightly downward late in the month.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="history-card">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="section-heading mb-0">Past Events List View</h3>
+                <span class="soft-badge">Recent Log Entries</span>
+              </div>
+              <div class="timeline-item">
+                <h6>Automatic Watering Cycle Completed</h6>
+                <small>March 15, 2026 — 7:10 AM</small>
+              </div>
+              <div class="timeline-item">
+                <h6>Organic Fertilizer Added</h6>
+                <small>March 12, 2026 — 8:00 AM</small>
+              </div>
+              <div class="timeline-item">
+                <h6>Rain Skip Activated</h6>
+                <small>March 12, 2026 — 6:55 AM</small>
+              </div>
+              <div class="timeline-item">
+                <h6>Soil Inspection Logged</h6>
+                <small>March 11, 2026 — 6:30 PM</small>
+              </div>
+              <div class="timeline-item mb-0">
+                <h6>Manual Watering Added</h6>
+                <small>March 10, 2026 — 5:40 PM</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="history-side">
+            <div class="card-stack">
+              <div class="history-card mb-4">
+                <h3 class="section-heading">Permanent Garden Data</h3>
+                <ul class="list-unstyled info-list mb-0">
+                  <li><strong>Garden Name:</strong><br>Backyard Harvest Bed</li>
+                  <li><strong>Location:</strong><br>South Yard, Full Sun Zone</li>
+                  <li><strong>Primary Crops:</strong><br>Tomatoes, Lettuce, Peppers, Basil</li>
+                  <li><strong>Soil Type:</strong><br>Loamy Garden Mix</li>
+                  <li><strong>Irrigation Type:</strong><br>Automated Drip System</li>
+                  <li><strong>Date Planted:</strong><br>February 5, 2026</li>
+                  <li><strong>Fertilizer Plan:</strong><br>Bi-weekly balanced feed</li>
+                </ul>
+              </div>
+
+              <div class="history-card mb-4">
+                <h3 class="section-heading">Weekly Notes</h3>
+                <p class="muted-text mb-2">The garden responded well to this week’s watering schedule and fertilizer timing.</p>
+                <p class="muted-text mb-0">No major stress signs were recorded beyond one dry soil reading that improved after watering.</p>
+              </div>
+
+              <div class="history-card">
+                <h3 class="section-heading">Recommendations</h3>
+                <ul class="mb-0 ps-3 muted-text">
+                  <li class="mb-2">Keep fertilizer applications on the current bi-weekly schedule.</li>
+                  <li class="mb-2">Add one more soil check later in the week during warmer weather.</li>
+                  <li class="mb-2">Continue comparing rainfall with watering logs before starting a cycle.</li>
+                  <li>Use the past events list to spot repeat patterns over time.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
