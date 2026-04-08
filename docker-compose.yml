@@ -18,16 +18,17 @@ services:
     ports:
     - 3306:3306
     environment:
-      MARIADB_DATABASE: smart_irrigation
-      MARIADB_USER: student
-      MARIADB_PASSWORD: student
-      MARIADB_ROOT_PASSWORD: student
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
     volumes:
     - plantpilot_mariadb_data:/var/lib/mysql
     healthcheck:
       test:
       - CMD-SHELL
-      - mariadb-admin ping -h 127.0.0.1 -uroot -p"student" || exit 1
+      - mariadb-admin ping -h 127.0.0.1 -uroot -p"$$MARIADB_ROOT_PASSWORD" || exit
+        1
       interval: 10s
       timeout: 5s
       retries: 20
@@ -50,10 +51,10 @@ services:
       MQTT_PORT: '1883'
       DB_HOST: mariadb
       DB_PORT: '3306'
-      DB_NAME: smart_irrigation
-      DB_USER: student
-      DB_PASSWORD: student
-      OPENAI_API_KEY: put-openai-key-here
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
       PROMETHEUS_MULTIPROC_DIR: /tmp
     depends_on:
       mariadb:
@@ -89,8 +90,8 @@ services:
     ports:
     - 3000:3000
     environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
       GF_AUTH_ANONYMOUS_ENABLED: 'false'
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
       GF_SECURITY_ALLOW_EMBEDDING: 'true'

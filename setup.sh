@@ -24,7 +24,7 @@ require_root_or_sudo() {
 
 run_root() {
     if [ "$EUID" -ne 0 ]; then
-        sudo "$@"
+        sudo -E "$@"
     else
         "$@"
     fi

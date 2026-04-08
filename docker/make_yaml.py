@@ -2,6 +2,9 @@
 """
 Generate docker-compose.yml and prometheus.yml in the project root
 from config/stack_config.py and environment variables loaded from .env / shell.
+
+Secrets are validated at generation time, but are written to docker-compose.yml
+as Compose variable references like ${OPENAI_API_KEY} instead of literal values.
 """
 
 from pathlib import Path
@@ -45,20 +48,42 @@ def getenv_default(name: str, default):
     return value
 
 
+def env_ref(name: str) -> str:
+    """Return a literal Compose environment reference like ${NAME}."""
+    return f"${{{name}}}"
+
+
+def validate_required_env() -> None:
+    """
+    Validate required env vars exist, without writing their literal values
+    into the generated docker-compose.yml.
+    """
+    required = [
+        "DB_NAME",
+        "DB_USER",
+        "DB_PASSWORD",
+        "DB_ROOT_PASSWORD",
+        "GRAFANA_ADMIN_USER",
+        "GRAFANA_ADMIN_PASSWORD",
+        "OPENAI_API_KEY",
+    ]
+    for name in required:
+        getenv_required(name)
+
+
 def build_docker_compose() -> dict:
     network_name = cget("NETWORK_NAME", "project-net")
 
-    # environment values
+    # Validate required env vars exist
+    validate_required_env()
+
+    # Non-secret environment values
     flask_env = getenv_default("FLASK_ENV", "production")
     flask_host_port = int(getenv_default("FLASK_HOST_PORT", 5000))
     flask_container_port = int(getenv_default("FLASK_CONTAINER_PORT", 5000))
 
     mariadb_host_port = int(getenv_default("MARIADB_HOST_PORT", 3306))
     mariadb_container_port = int(getenv_default("MARIADB_CONTAINER_PORT", 3306))
-    db_name = getenv_required("DB_NAME")
-    db_user = getenv_required("DB_USER")
-    db_password = getenv_required("DB_PASSWORD")
-    db_root_password = getenv_required("DB_ROOT_PASSWORD")
 
     mqtt_host_port = int(getenv_default("MQTT_HOST_PORT", 1883))
     mqtt_container_port = int(getenv_default("MQTT_CONTAINER_PORT", 1883))
@@ -68,17 +93,13 @@ def build_docker_compose() -> dict:
 
     grafana_host_port = int(getenv_default("GRAFANA_PORT_HOST", 3000))
     grafana_container_port = int(getenv_default("GRAFANA_PORT_CONTAINER", 3000))
-    grafana_admin_user = getenv_required("GRAFANA_ADMIN_USER")
-    grafana_admin_password = getenv_required("GRAFANA_ADMIN_PASSWORD")
     grafana_anon_enabled = str(getenv_default("GRAFANA_ANON_ENABLED", "false")).lower()
     grafana_anon_role = getenv_default("GRAFANA_ANON_ROLE", "Viewer")
     grafana_domain = getenv_default("GRAFANA_DOMAIN", "localhost")
     grafana_root_url = getenv_default("GRAFANA_ROOT_URL", f"http://localhost:{grafana_host_port}")
     grafana_serve_from_subpath = str(getenv_default("GRAFANA_SERVE_FROM_SUBPATH", "false")).lower()
 
-    openai_api_key = getenv_required("OPENAI_API_KEY")
-
-    # config values
+    # Config values
     flask_image = cget("FLASK_IMAGE", "flask-server:latest")
     flask_container_name = cget("FLASK_CONTAINER_NAME", "flask-server")
 
@@ -101,11 +122,8 @@ def build_docker_compose() -> dict:
 
     database_init_enabled = cget("DATABASE_INIT_ENABLED", False)
 
-    # Paths are relative to docker-compose.yml
+    # Paths relative to docker-compose.yml
     database_init_dir = "./database/init"
-    mqtt_config_dir = "./mosquitto/config"
-    mqtt_data_dir = "./mosquitto/data"
-    mqtt_log_dir = "./mosquitto/log"
     prometheus_config_file = "./prometheus.yml"
     flask_build_context = "./backend"
 
@@ -132,19 +150,19 @@ def build_docker_compose() -> dict:
         "mariadb": {
             "image": mariadb_image,
             "container_name": mariadb_container_name,
-            # Might need to remove this for security reasons
+            # Remove this in production if DB should not be publicly reachable
             "ports": [f"{mariadb_host_port}:{mariadb_container_port}"],
             "environment": {
-                "MARIADB_DATABASE": db_name,
-                "MARIADB_USER": db_user,
-                "MARIADB_PASSWORD": db_password,
-                "MARIADB_ROOT_PASSWORD": db_root_password,
+                "MARIADB_DATABASE": env_ref("DB_NAME"),
+                "MARIADB_USER": env_ref("DB_USER"),
+                "MARIADB_PASSWORD": env_ref("DB_PASSWORD"),
+                "MARIADB_ROOT_PASSWORD": env_ref("DB_ROOT_PASSWORD"),
             },
             "volumes": mariadb_volumes,
             "healthcheck": {
                 "test": [
                     "CMD-SHELL",
-                    f'mariadb-admin ping -h 127.0.0.1 -uroot -p"{db_root_password}" || exit 1'
+                    'mariadb-admin ping -h 127.0.0.1 -uroot -p"$$MARIADB_ROOT_PASSWORD" || exit 1'
                 ],
                 "interval": "10s",
                 "timeout": "5s",
@@ -166,10 +184,10 @@ def build_docker_compose() -> dict:
                 "MQTT_PORT": str(mqtt_container_port),
                 "DB_HOST": "mariadb",
                 "DB_PORT": str(mariadb_container_port),
-                "DB_NAME": db_name,
-                "DB_USER": db_user,
-                "DB_PASSWORD": db_password,
-                "OPENAI_API_KEY": openai_api_key,
+                "DB_NAME": env_ref("DB_NAME"),
+                "DB_USER": env_ref("DB_USER"),
+                "DB_PASSWORD": env_ref("DB_PASSWORD"),
+                "OPENAI_API_KEY": env_ref("OPENAI_API_KEY"),
                 "PROMETHEUS_MULTIPROC_DIR": "/tmp",
             },
             "depends_on": {
@@ -181,7 +199,7 @@ def build_docker_compose() -> dict:
         "prometheus": {
             "image": prometheus_image,
             "container_name": prometheus_container_name,
-            # Might need to remove this for security reasons
+            # Remove this in production if Prometheus should not be public
             "ports": [f"{prometheus_host_port}:{prometheus_container_port}"],
             "command": [
                 "--config.file=/etc/prometheus/prometheus.yml",
@@ -205,8 +223,8 @@ def build_docker_compose() -> dict:
             "container_name": grafana_container_name,
             "ports": [f"{grafana_host_port}:{grafana_container_port}"],
             "environment": {
-                "GF_SECURITY_ADMIN_USER": grafana_admin_user,
-                "GF_SECURITY_ADMIN_PASSWORD": grafana_admin_password,
+                "GF_SECURITY_ADMIN_USER": env_ref("GRAFANA_ADMIN_USER"),
+                "GF_SECURITY_ADMIN_PASSWORD": env_ref("GRAFANA_ADMIN_PASSWORD"),
                 "GF_AUTH_ANONYMOUS_ENABLED": grafana_anon_enabled,
                 "GF_AUTH_ANONYMOUS_ORG_ROLE": grafana_anon_role,
                 "GF_SECURITY_ALLOW_EMBEDDING": "true",
