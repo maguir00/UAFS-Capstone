@@ -53,7 +53,7 @@ services:
       DB_NAME: smart_irrigation
       DB_USER: student
       DB_PASSWORD: student
-      OPENAI_API_KEY: real-openai-key
+      OPENAI_API_KEY: put-openai-key-here
       PROMETHEUS_MULTIPROC_DIR: /tmp
     depends_on:
       mariadb:

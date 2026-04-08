@@ -15,6 +15,15 @@ MQTT_HOST = os.getenv("MQTT_HOST", "mqtt-broker")
 MQTT_PORT = int(os.getenv("MQTT_PORT", 1883))
 MQTT_TOPIC = os.getenv("MQTT_TOPIC", "plantpilot/sensors")
 
+GRAFANA_PUBLIC_URL = os.getenv("GRAFANA_PUBLIC_URL", "http://localhost:3000")
+GRAFANA_DASHBOARD_UID = os.getenv("GRAFANA_DASHBOARD_UID", "plantpilot-live")
+
+PANEL_CONFIG = [
+    {"id": 1, "title": "Soil Moisture"},
+    {"id": 2, "title": "Temperature"},
+    {"id": 3, "title": "Humidity"},
+]
+
 DB_HOST = os.getenv("MARIADB_HOST") or os.getenv("DB_HOST") or os.getenv("HOST") or "127.0.0.1"
 DB_PORT = int(os.getenv("MARIADB_PORT") or os.getenv("DB_PORT") or 3306)
 DB_USER = os.getenv("MARIADB_USER") or os.getenv("DB_USER") or "root"
@@ -62,6 +71,18 @@ def login_required(view_func):
 @app.route("/")
 def home():
     return render_template("index.html")
+
+@app.route("/dashboard")
+def dashboard():
+    timestamp = int(time.time())
+    panels = [
+        {
+            "title": panel["title"],
+            "src": build_panel_url(panel["id"], timestamp)
+        }
+        for panel in PANEL_CONFIG
+    ]
+    return render_template("dashboard.html", panels=panels)
 
 
 @app.route("/signup", methods=["GET", "POST"])
@@ -145,6 +166,13 @@ def login():
 
     return render_template("login.html")
 
+@app.route("/calendar")
+def calendar():
+    return render_template("calendar.html")
+
+@app.route("/history")
+def history():
+    return render_template("history.html")
 
 @app.route("/profile")
 @login_required
@@ -243,6 +271,19 @@ def mqtt_loop():
     client.on_message = on_message
     client.connect(MQTT_HOST, MQTT_PORT, 60)
     client.loop_forever()
+
+def build_panel_url(panel_id: int, cache_buster: int) -> str:
+    return (
+        f"{GRAFANA_PUBLIC_URL}/d-solo/{GRAFANA_DASHBOARD_UID}/plantpilot-live"
+        f"?orgId=1"
+        f"&panelId={panel_id}"
+        f"&from=now-5m"
+        f"&to=now"
+        f"&refresh=5s"
+        f"&timezone=browser"
+        f"&cb={cache_buster}"
+    )
+
 
 
 if __name__ == "__main__":
