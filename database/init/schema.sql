@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS gardens (
     user_id INT NOT NULL,
     garden_name VARCHAR(100) NOT NULL,
     location VARCHAR(150),
+    pi_device_id VARCHAR(100),
+    dashboard_uid VARCHAR(50),
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_gardens_user
         FOREIGN KEY (user_id) REFERENCES users(user_id)
@@ -130,3 +132,6 @@ CREATE INDEX IF NOT EXISTS idx_irrigation_events_garden_time
 
 CREATE INDEX IF NOT EXISTS idx_agent_decisions_garden_time
     ON agent_decisions(garden_id, decided_at);
+
+-- Add pi_device_id column if it doesn't exist (for existing databases)
+ALTER TABLE gardens ADD COLUMN IF NOT EXISTS pi_device_id VARCHAR(100);

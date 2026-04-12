@@ -8,9 +8,6 @@ GRAFANA_USER = os.getenv("GRAFANA_USER", "admin")
 GRAFANA_PASSWORD = os.getenv("GRAFANA_PASSWORD", "admin")
 GRAFANA_DATASOURCE_NAME = os.getenv("GRAFANA_DATASOURCE", "prometheus")
 
-DASHBOARD_UID = os.getenv("GRAFANA_DASHBOARD_UID", "plantpilot-live")
-DASHBOARD_TITLE = os.getenv("GRAFANA_DASHBOARD_TITLE", "PlantPilot Live Sensors")
-
 
 def grafana_get(path: str):
     url = f"{GRAFANA_URL}{path}"
@@ -65,7 +62,9 @@ def get_prometheus_datasource():
     return {"uid": ds_uid, "type": ds_type, "name": data.get("name")}
 
 
-def panel_common(panel_id: int, title: str, expr: str, unit: str, y: int, ds: dict):
+def panel_common(panel_id: int, title: str, expr: str, unit: str, y: int, ds: dict, garden_id: int):
+    # Filter expression by garden_id
+    filtered_expr = f'{expr}{{garden_id="{garden_id}"}}'
     return {
         "id": panel_id,
         "title": title,
@@ -82,7 +81,7 @@ def panel_common(panel_id: int, title: str, expr: str, unit: str, y: int, ds: di
                     "type": ds["type"],
                     "uid": ds["uid"],
                 },
-                "expr": expr,
+                "expr": filtered_expr,
                 "legendFormat": title,
                 "range": True,
             }
@@ -105,24 +104,95 @@ def panel_common(panel_id: int, title: str, expr: str, unit: str, y: int, ds: di
     }
 
 
-def build_dashboard(ds: dict):
+def soil_readings_panel(panel_id: int, title: str, y: int, ds: dict, garden_id: int):
+    """Create a soil readings panel with multiple metrics (moisture, N, P, K)."""
+    return {
+        "id": panel_id,
+        "title": title,
+        "type": "timeseries",
+        "datasource": {
+            "type": ds["type"],
+            "uid": ds["uid"],
+        },
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": y},
+        "targets": [
+            {
+                "refId": "A",
+                "datasource": {
+                    "type": ds["type"],
+                    "uid": ds["uid"],
+                },
+                "expr": f'soil_moisture_percent{{garden_id="{garden_id}"}}',
+                "legendFormat": "Soil Moisture (%)",
+                "range": True,
+            },
+            {
+                "refId": "B",
+                "datasource": {
+                    "type": ds["type"],
+                    "uid": ds["uid"],
+                },
+                "expr": f'soil_nitrogen_ppm{{garden_id="{garden_id}"}}',
+                "legendFormat": "Nitrogen (PPM)",
+                "range": True,
+            },
+            {
+                "refId": "C",
+                "datasource": {
+                    "type": ds["type"],
+                    "uid": ds["uid"],
+                },
+                "expr": f'soil_phosphorus_ppm{{garden_id="{garden_id}"}}',
+                "legendFormat": "Phosphorus (PPM)",
+                "range": True,
+            },
+            {
+                "refId": "D",
+                "datasource": {
+                    "type": ds["type"],
+                    "uid": ds["uid"],
+                },
+                "expr": f'soil_potassium_ppm{{garden_id="{garden_id}"}}',
+                "legendFormat": "Potassium (PPM)",
+                "range": True,
+            },
+        ],
+        "fieldConfig": {
+            "defaults": {
+                "unit": "short",
+            },
+            "overrides": [],
+        },
+        "options": {
+            "legend": {
+                "displayMode": "table",
+                "placement": "bottom",
+            },
+            "tooltip": {
+                "mode": "multi",
+            },
+        },
+    }
+
+
+def build_dashboard(ds: dict, dashboard_uid: str, dashboard_title: str, garden_id: int):
     return {
         "dashboard": {
             "id": None,
-            "uid": DASHBOARD_UID,
-            "title": DASHBOARD_TITLE,
+            "uid": dashboard_uid,
+            "title": dashboard_title,
             "timezone": "browser",
             "schemaVersion": 39,
             "version": 1,
             "refresh": "5s",
+            "editable": False,
             "panels": [
-                panel_common(
+                soil_readings_panel(
                     panel_id=1,
-                    title="Soil Moisture (%)",
-                    expr="soil_moisture_percent",
-                    unit="percent",
+                    title="Soil Readings",
                     y=0,
                     ds=ds,
+                    garden_id=garden_id,
                 ),
                 panel_common(
                     panel_id=2,
@@ -131,6 +201,7 @@ def build_dashboard(ds: dict):
                     unit="fahrenheit",
                     y=8,
                     ds=ds,
+                    garden_id=garden_id,
                 ),
                 panel_common(
                     panel_id=3,
@@ -139,6 +210,7 @@ def build_dashboard(ds: dict):
                     unit="percent",
                     y=16,
                     ds=ds,
+                    garden_id=garden_id,
                 ),
             ],
             "templating": {
@@ -150,25 +222,37 @@ def build_dashboard(ds: dict):
     }
 
 
-def main():
+def create_garden_dashboard(garden_id: int, garden_name: str):
+    dashboard_uid = f"garden_{garden_id}"
+    dashboard_title = f"{garden_name} Dashboard"
     try:
         ds = get_prometheus_datasource()
         print(f"Using datasource: {ds['name']} (uid={ds['uid']})")
 
-        payload = build_dashboard(ds)
+        payload = build_dashboard(ds, dashboard_uid, dashboard_title, garden_id)
         data = grafana_post("/api/dashboards/db", payload)
 
         print("Dashboard created/updated successfully.")
-        print(f"UID: {data.get('uid', DASHBOARD_UID)}")
+        print(f"UID: {data.get('uid', dashboard_uid)}")
         print(f"URL: {data.get('url')}")
         print("Panel IDs: 1, 2, 3")
+        return dashboard_uid
 
     except requests.RequestException as exc:
         print(f"Grafana API error: {exc}", file=sys.stderr)
-        sys.exit(1)
+        raise
     except Exception as exc:
         print(f"Error: {exc}", file=sys.stderr)
+        raise
+
+
+def main():
+    if len(sys.argv) != 3:
+        print("Usage: python create_dashboard.py <garden_id> <garden_name>", file=sys.stderr)
         sys.exit(1)
+    garden_id = int(sys.argv[1])
+    garden_name = sys.argv[2]
+    create_garden_dashboard(garden_id, garden_name)
 
 
 if __name__ == "__main__":

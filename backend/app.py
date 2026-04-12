@@ -7,6 +7,7 @@ import json
 import os
 import threading
 import time
+from create_dashboard import create_garden_dashboard
 
 app = Flask(__name__, static_folder="styles", static_url_path="/styles", template_folder="views")
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "super-secret-key")
@@ -46,13 +47,33 @@ latest_data = {
     "timestamp": 0,
 }
 
-soil_moisture_gauge = Gauge("soil_moisture_percent", "Soil moisture percentage")
-temperature_gauge = Gauge("temperature_fahrenheit", "Temperature in Fahrenheit")
-humidity_gauge = Gauge("humidity_percent", "Humidity percentage")
+# Mapping of device_id to garden_id for quick lookup
+device_to_garden = {}
+
+soil_moisture_gauge = Gauge("soil_moisture_percent", "Soil moisture percentage", ["garden_id"])
+soil_nitrogen_gauge = Gauge("soil_nitrogen_ppm", "Soil nitrogen in PPM", ["garden_id"])
+soil_phosphorus_gauge = Gauge("soil_phosphorus_ppm", "Soil phosphorus in PPM", ["garden_id"])
+soil_potassium_gauge = Gauge("soil_potassium_ppm", "Soil potassium in PPM", ["garden_id"])
+temperature_gauge = Gauge("temperature_fahrenheit", "Temperature in Fahrenheit", ["garden_id"])
+humidity_gauge = Gauge("humidity_percent", "Humidity percentage", ["garden_id"])
 
 
 def get_db_connection():
     return mariadb.connect(**DB_CONFIG)
+
+
+def load_device_mapping():
+    """Load device_id to garden_id mapping from database at startup."""
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(dictionary=True)
+        cur.execute("SELECT garden_id, pi_device_id FROM gardens WHERE pi_device_id IS NOT NULL")
+        for row in cur.fetchall():
+            device_to_garden[row["pi_device_id"]] = row["garden_id"]
+        conn.close()
+        print(f"Loaded {len(device_to_garden)} device mappings")
+    except Exception as e:
+        print(f"Warning: Could not load device mappings: {e}", file=sys.stderr)
 
 
 def login_required(view_func):
@@ -73,16 +94,82 @@ def home():
     return render_template("index.html")
 
 @app.route("/dashboard")
+@login_required
 def dashboard():
+    conn = None
+    gardens = []
+    selected_garden = None
+    
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(dictionary=True)
+        # Fetch all gardens for this user
+        cur.execute(
+            "SELECT garden_id, garden_name, dashboard_uid FROM gardens WHERE user_id = %s ORDER BY created_at DESC",
+            (session["user_id"],),
+        )
+        gardens = cur.fetchall()
+    except mariadb.Error as e:
+        flash(f"Database error: {e}", "error")
+        return redirect(url_for("profile"))
+    finally:
+        if conn:
+            conn.close()
+
+    if not gardens:
+        return render_template("dashboard.html", panels=None, gardens=[], garden_name="No Garden", message="You haven't created a garden yet. Please go to your profile to create one.")
+
+    # Get garden_id from URL parameter or use first garden
+    garden_id = request.args.get("garden_id", type=int)
+    if garden_id:
+        selected_garden = next((g for g in gardens if g["garden_id"] == garden_id), None)
+        # If a garden_id was requested but doesn't belong to this user, then we deny them access to i t
+        if not selected_garden:
+            flash("You don't have access to that garden.", "error")
+            return redirect(url_for("dashboard"))
+    
+    if not selected_garden:
+        selected_garden = gardens[0]
+
+    if not selected_garden["dashboard_uid"]:
+        # Try to create the dashboard
+        try:
+            from create_dashboard import create_garden_dashboard
+            dashboard_uid = create_garden_dashboard(selected_garden["garden_id"], selected_garden["garden_name"])
+            # Update the database
+            conn = get_db_connection()
+            cur = conn.cursor()
+            cur.execute(
+                "UPDATE gardens SET dashboard_uid = %s WHERE garden_id = %s",
+                (dashboard_uid, selected_garden["garden_id"]),
+            )
+            conn.commit()
+            selected_garden["dashboard_uid"] = dashboard_uid
+        except Exception as e:
+            return render_template("dashboard.html", panels=None, gardens=gardens, garden_name=selected_garden["garden_name"], message=f"Failed to set up dashboard: {e}. Please try again later.")
+        finally:
+            if conn:
+                conn.close()
+
     timestamp = int(time.time())
     panels = [
         {
-            "title": panel["title"],
-            "src": build_panel_url(panel["id"], timestamp)
-        }
-        for panel in PANEL_CONFIG
+            "id": 1,
+            "title": "Soil Readings",
+            "src": build_panel_url(selected_garden["dashboard_uid"], 1, timestamp)
+        },
+        {
+            "id": 2,
+            "title": "Temperature (°F)",
+            "src": build_panel_url(selected_garden["dashboard_uid"], 2, timestamp)
+        },
+        {
+            "id": 3,
+            "title": "Humidity (%)",
+            "src": build_panel_url(selected_garden["dashboard_uid"], 3, timestamp)
+        },
     ]
-    return render_template("dashboard.html", panels=panels)
+    return render_template("dashboard.html", panels=panels, gardens=gardens, selected_garden=selected_garden, garden_name=selected_garden["garden_name"])
 
 
 @app.route("/signup", methods=["GET", "POST"])
@@ -228,6 +315,62 @@ def profile_update():
     return redirect(url_for("profile"))
 
 
+@app.route("/create_garden", methods=["GET", "POST"])
+@login_required
+def create_garden():
+    if request.method == "GET":
+        return render_template("create_garden.html")
+    
+    # POST request - create garden
+    garden_name = request.form.get("garden_name", "").strip()
+    location = request.form.get("location", "").strip()
+    pi_device_id = request.form.get("pi_device_id", "").strip()
+
+    if not garden_name:
+        flash("Garden name is required.", "error")
+        return redirect(url_for("create_garden"))
+
+    if not pi_device_id:
+        flash("Pi device ID is required.", "error")
+        return redirect(url_for("create_garden"))
+
+    conn = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO gardens (user_id, garden_name, location, pi_device_id) VALUES (%s, %s, %s, %s)",
+            (session["user_id"], garden_name, location, pi_device_id),
+        )
+        garden_id = cur.lastrowid
+        conn.commit()
+
+        # Create dashboard
+        dashboard_uid = create_garden_dashboard(garden_id, garden_name)
+
+        # Update garden with dashboard_uid
+        cur.execute(
+            "UPDATE gardens SET dashboard_uid = %s WHERE garden_id = %s",
+            (dashboard_uid, garden_id),
+        )
+        conn.commit()
+
+        # Register device to garden mapping
+        device_to_garden[pi_device_id] = garden_id
+
+        flash("Garden created successfully.", "success")
+        return redirect(url_for("dashboard", garden_id=garden_id))
+    except mariadb.Error as e:
+        flash(f"Database error: {e}", "error")
+        return redirect(url_for("create_garden"))
+    except Exception as e:
+        flash(f"Error creating dashboard: {e}", "error")
+        return redirect(url_for("create_garden"))
+    finally:
+        if conn:
+            conn.close()
+
+
 @app.route("/logout")
 def logout():
     session.clear()
@@ -254,13 +397,43 @@ def on_message(client, userdata, msg):
     global latest_data
     try:
         payload = json.loads(msg.payload.decode())
-        latest_data = payload
-
-        soil_moisture_gauge.set(payload.get("soil_moisture", 0.0))
-        temperature_gauge.set(payload.get("temperature", 0.0))
-        humidity_gauge.set(payload.get("humidity", 0.0))
-
-        print("Received sensor data:", payload)
+        
+        # Gets the device ID
+        device_id = payload.get("device_id")
+        
+        if device_id and device_id in device_to_garden:
+            garden_id = device_to_garden[device_id]
+            # Updates metrics for the garden associated with the device
+            soil_moisture = payload.get("soil_moisture")
+            temperature = payload.get("temperature")
+            humidity = payload.get("humidity")
+            nitrogen = payload.get("nitrogen")
+            phosphorus = payload.get("phosphorus")
+            potassium = payload.get("potassium")
+            
+            if soil_moisture is not None:
+                soil_moisture_gauge.labels(garden_id=str(garden_id)).set(float(soil_moisture))
+                latest_data["soil_moisture"] = soil_moisture
+            if nitrogen is not None:
+                soil_nitrogen_gauge.labels(garden_id=str(garden_id)).set(float(nitrogen))
+                latest_data["nitrogen"] = nitrogen
+            if phosphorus is not None:
+                soil_phosphorus_gauge.labels(garden_id=str(garden_id)).set(float(phosphorus))
+                latest_data["phosphorus"] = phosphorus
+            if potassium is not None:
+                soil_potassium_gauge.labels(garden_id=str(garden_id)).set(float(potassium))
+                latest_data["potassium"] = potassium
+            if temperature is not None:
+                temperature_gauge.labels(garden_id=str(garden_id)).set(float(temperature))
+                latest_data["temperature"] = temperature
+            if humidity is not None:
+                humidity_gauge.labels(garden_id=str(garden_id)).set(float(humidity))
+                latest_data["humidity"] = humidity
+            
+            latest_data["timestamp"] = int(time.time())
+            print(f"Updated sensors for device {device_id} (garden {garden_id}): {payload}")
+        else:
+            print(f"Received data from unknown device: {device_id}")
     except Exception as e:
         print("Error handling MQTT message:", e)
 
@@ -272,9 +445,9 @@ def mqtt_loop():
     client.connect(MQTT_HOST, MQTT_PORT, 60)
     client.loop_forever()
 
-def build_panel_url(panel_id: int, cache_buster: int) -> str:
+def build_panel_url(dashboard_uid: str, panel_id: int, cache_buster: int) -> str:
     return (
-        f"{GRAFANA_PUBLIC_URL}/d-solo/{GRAFANA_DASHBOARD_UID}/plantpilot-live"
+        f"{GRAFANA_PUBLIC_URL}/d-solo/{dashboard_uid}/plantpilot-live"
         f"?orgId=1"
         f"&panelId={panel_id}"
         f"&from=now-5m"
@@ -287,5 +460,6 @@ def build_panel_url(panel_id: int, cache_buster: int) -> str:
 
 
 if __name__ == "__main__":
+    load_device_mapping()
     threading.Thread(target=mqtt_loop, daemon=True).start()
     app.run(host="0.0.0.0", port=5000, debug=True)

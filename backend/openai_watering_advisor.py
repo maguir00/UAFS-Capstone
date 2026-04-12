@@ -21,7 +21,7 @@ from typing import Any, Dict, List
 import mariadb
 from openai import OpenAI
 
-from simulate_sensors import generate_sensor_data
+from simulate_sensors import generate_sensor_data_for_device, PI_DEVICES
 
 # ---------------------------------------------------------------------------
 # DB helpers (mirrors app.py connection pattern)
@@ -89,7 +89,11 @@ def parse_args() -> argparse.Namespace:
 
 def build_sensor_payload(args: argparse.Namespace) -> Dict[str, Any]:
     if args.use_simulated:
-        return generate_sensor_data()
+        # this just uses the first simulated device for simplicity
+        payload = generate_sensor_data_for_device(PI_DEVICES[0])
+        # Remove device_id so it's not sent to the agent
+        payload.pop('device_id', None)
+        return payload
 
     missing = []
     if args.soil_moisture is None:

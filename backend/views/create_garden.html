@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlantPilot | Create Garden</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <section class="page active">
+    <div class="container">
+      <div class="nav-top">
+        <a href="/" class="brand">Plant<span>Pilot</span></a>
+        <div class="button-row" style="margin-bottom:0;">
+          <button class="btn btn-secondary" onclick="window.location.href='/profile'">Back to Profile</button>
+          <button class="btn btn-secondary" onclick="window.location.href='/logout'">Log Out</button>
+        </div>
+      </div>
+
+      <div class="hero">
+        <div class="container" style="max-width:700px; margin:auto; text-align:left;">
+          <div class="badge">New Garden</div>
+          <h1>Create a Garden</h1>
+          <p class="lead">Set up a new garden and connect it to your Raspberry Pi sensor.</p>
+
+          <div class="glass-card" style="padding:30px; margin-top:20px;">
+            <form method="post" action="/create_garden" style="display:grid; gap:12px;">
+              <label>
+                Garden Name
+                <input type="text" name="garden_name" placeholder="e.g., Backyard, Front Porch" required />
+              </label>
+              <label>
+                Location (optional)
+                <input type="text" name="location" placeholder="e.g., East side of house" />
+              </label>
+              <label>
+                Raspberry Pi Device ID
+                <input type="text" name="pi_device_id" placeholder="e.g., pi_01, garden-pi-1" required />
+              </label>
+              <p style="font-size: 0.9rem; color: #666; margin-top: -8px;">
+                The device ID should match the <code>device_id</code> sent by your Raspberry Pi.
+              </p>
+              <button type="submit" class="btn btn-primary" style="width:160px;">Create Garden</button>
+            </form>
+          </div>
+
+          <p style="margin-top: 20px;">
+            <a href="/profile" class="btn btn-secondary">Cancel</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

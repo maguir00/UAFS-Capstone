@@ -232,6 +232,7 @@ def build_docker_compose() -> dict:
                 "GF_SERVER_DOMAIN": grafana_domain,
                 "GF_SERVER_ROOT_URL": grafana_root_url,
                 "GF_SERVER_SERVE_FROM_SUB_PATH": grafana_serve_from_subpath,
+                "GF_EXPLORE_ENABLED": "false",
             },
             "volumes": [
                 f"{grafana_data_volume}:/var/lib/grafana",

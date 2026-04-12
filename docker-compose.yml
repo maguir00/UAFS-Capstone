@@ -99,6 +99,7 @@ services:
       GF_SERVER_DOMAIN: localhost
       GF_SERVER_ROOT_URL: http://localhost:3000
       GF_SERVER_SERVE_FROM_SUB_PATH: 'false'
+      GF_EXPLORE_ENABLED: 'false'
     volumes:
     - plantpilot_grafana_data:/var/lib/grafana
     depends_on:
