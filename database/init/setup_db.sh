@@ -6,6 +6,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 
 ENV_FILE="../../.env"
 SCHEMA_FILE="./schema.sql"
+SEED_FILE="./seed.sql"
 CONTAINER_NAME="mariadb"
 
 if [ ! -f "$ENV_FILE" ]; then
@@ -15,6 +16,11 @@ fi
 
 if [ ! -f "$SCHEMA_FILE" ]; then
     echo "ERROR: $SCHEMA_FILE not found."
+    exit 1
+fi
+
+if [ ! -f "$SEED_FILE" ]; then
+    echo "ERROR: $SEED_FILE not found."
     exit 1
 fi
 
@@ -37,5 +43,9 @@ sudo docker exec -i "$CONTAINER_NAME" \
 # Load schema into the database
 sudo docker exec -i "$CONTAINER_NAME" \
     mariadb -u root -p"$DB_ROOT_PASSWORD" "$DB_NAME" < "$SCHEMA_FILE"
+
+# Load seed data into the database
+sudo docker exec -i "$CONTAINER_NAME" \
+    mariadb -u root -p"$DB_ROOT_PASSWORD" "$DB_NAME" < "$SEED_FILE"
 
 echo "Database setup completed successfully."
