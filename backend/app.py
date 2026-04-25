@@ -3,11 +3,14 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from prometheus_client import Gauge, generate_latest, CONTENT_TYPE_LATEST
 import paho.mqtt.client as mqtt
 import mariadb
+import argparse
 import json
 import os
 import threading
 import time
+from datetime import datetime
 from create_dashboard import create_garden_dashboard
+from openai_watering_advisor import build_sensor_payload, get_watering_schedule, save_schedule_to_db
 
 app = Flask(__name__, static_folder="styles", static_url_path="/styles", template_folder="views")
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "super-secret-key")
@@ -255,7 +258,157 @@ def login():
 
 @app.route("/calendar")
 def calendar():
-    return render_template("calendar.html")
+    if "user_id" not in session:
+        return render_template("calendar.html", calendar_events=[])
+
+    conn = None
+    calendar_events = []
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(dictionary=True)
+        cur.execute(
+            """
+            SELECT
+                ie.event_id,
+                ie.garden_id,
+                ie.event_type,
+                ie.water_amount_ml,
+                ie.fertilizer_amount_ml,
+                ie.fertilizer_ratio,
+                ie.duration_seconds,
+                ie.triggered_by,
+                ie.started_at,
+                ie.ended_at
+            FROM irrigation_events ie
+            INNER JOIN gardens g ON g.garden_id = ie.garden_id
+            WHERE g.user_id = %s
+              AND ie.started_at >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
+              AND ie.started_at <= DATE_ADD(NOW(), INTERVAL 12 MONTH)
+            ORDER BY ie.started_at ASC
+            """,
+            (session["user_id"],),
+        )
+        rows = cur.fetchall()
+
+        for row in rows:
+            calendar_events.append(
+                {
+                    "event_id": row["event_id"],
+                    "garden_id": row["garden_id"],
+                    "event_type": row["event_type"],
+                    "water_amount_ml": float(row["water_amount_ml"] or 0),
+                    "fertilizer_amount_ml": float(row["fertilizer_amount_ml"] or 0),
+                    "fertilizer_ratio": float(row["fertilizer_ratio"] or 0),
+                    "duration_seconds": int(row["duration_seconds"] or 0),
+                    "triggered_by": row["triggered_by"],
+                    "started_at": row["started_at"].isoformat() if row["started_at"] else None,
+                    "ended_at": row["ended_at"].isoformat() if row["ended_at"] else None,
+                }
+            )
+    except mariadb.Error as e:
+        flash(f"Database error: {e}", "error")
+    finally:
+        if conn:
+            conn.close()
+
+    return render_template("calendar.html", calendar_events=calendar_events)
+
+
+@app.route("/api/calendar/generate-schedule", methods=["POST"])
+@login_required
+def generate_calendar_schedule():
+    conn = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(dictionary=True)
+
+        cur.execute(
+            """
+            SELECT garden_id, pi_device_id
+            FROM gardens
+            WHERE user_id = %s
+            ORDER BY created_at DESC
+            LIMIT 1
+            """,
+            (session["user_id"],),
+        )
+        garden_row = cur.fetchone()
+
+        if not garden_row:
+            default_device_id = f"auto-device-{session['user_id']}-{int(time.time())}"
+            cur = conn.cursor()
+            cur.execute(
+                """
+                INSERT INTO gardens (user_id, garden_name, location, pi_device_id)
+                VALUES (%s, %s, %s, %s)
+                """,
+                (session["user_id"], "My Garden", "Auto-created", default_device_id),
+            )
+            garden_id = int(cur.lastrowid)
+            conn.commit()
+            device_to_garden[default_device_id] = garden_id
+        else:
+            garden_id = int(garden_row["garden_id"])
+
+        cur.execute(
+            """
+            SELECT pump_id
+            FROM pumps
+            WHERE garden_id = %s
+            ORDER BY pump_id ASC
+            LIMIT 1
+            """,
+            (garden_id,),
+        )
+        pump_row = cur.fetchone()
+
+        if not pump_row:
+            cur = conn.cursor()
+            cur.execute(
+                """
+                INSERT INTO pumps (garden_id, pump_name, liquid_type, status)
+                VALUES (%s, %s, %s, %s)
+                """,
+                (garden_id, "Main Pump", "water", "active"),
+            )
+            pump_id = int(cur.lastrowid)
+            conn.commit()
+        else:
+            pump_id = int(pump_row["pump_id"])
+    except mariadb.Error as e:
+        return jsonify({"ok": False, "error": f"Database error: {e}"}), 500
+    finally:
+        if conn:
+            conn.close()
+
+    try:
+        args = argparse.Namespace(
+            use_simulated=True,
+            soil_moisture=None,
+            temperature=None,
+            humidity=None,
+            nitrogen=None,
+            phosphorus=None,
+            potassium=None,
+        )
+        sensor_payload = build_sensor_payload(args)
+        schedule = get_watering_schedule(
+            os.getenv("OPENAI_MODEL", "gpt-4.1-mini"), sensor_payload, datetime.now()
+        )
+        decision_id = save_schedule_to_db(schedule, sensor_payload, garden_id, pump_id)
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"Generator error: {e}"}), 500
+
+    return jsonify(
+        {
+            "ok": True,
+            "message": "Smart schedule generated and saved.",
+            "decision_id": decision_id,
+            "event_count": len(schedule),
+            "garden_id": garden_id,
+            "pump_id": pump_id,
+        }
+    )
 
 @app.route("/history")
 def history():

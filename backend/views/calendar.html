@@ -34,6 +34,10 @@
         <p class="page-subtext mt-3">
           Keep up with watering days, fertilizer schedules, and routine garden tasks using one interactive calendar view.
         </p>
+        <div class="d-flex align-items-center flex-wrap gap-2 mt-3">
+          <button class="btn btn-garden" id="generateScheduleBtn" type="button">Smart Gardening Generator</button>
+          <span class="muted-text" id="generatorStatus">Uses AI and simulated sensor data to create a 3-day watering plan.</span>
+        </div>
       </div>
 
       <div class="row g-4">
@@ -75,23 +79,7 @@
             <div class="cascade-cards">
               <div class="calendar-card cascade-card mb-4">
                 <h3 class="section-heading">Upcoming Tasks</h3>
-                <div id="upcomingTasksList">
-                  <div class="timeline-item">
-                    <h6>Watering Cycle</h6>
-                    <small>March 17, 2026 — 7:00 AM</small>
-                    <p>Scheduled watering for raised beds and herb section.</p>
-                  </div>
-                  <div class="timeline-item">
-                    <h6>Fertilizer Application</h6>
-                    <small>March 19, 2026 — 8:00 AM</small>
-                    <p>Add balanced nutrients to support crop growth.</p>
-                  </div>
-                  <div class="timeline-item mb-0">
-                    <h6>Soil Inspection</h6>
-                    <small>March 26, 2026 — 6:30 PM</small>
-                    <p>Review moisture, pH, and nutrient levels.</p>
-                  </div>
-                </div>
+                <div id="upcomingTasksList"></div>
               </div>
 
               <div class="calendar-card cascade-card">
@@ -107,6 +95,7 @@
     </div>
   </section>
 
+  <script id="calendarEventsData" type="application/json">{{ calendar_events|tojson }}</script>
   <script src="{{ url_for('static', filename='../styles/calendar.js') }}"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>

@@ -1,31 +1,126 @@
 
-const today = new Date(2026, 2, 16);
+const today = new Date();
 let currentMonth = today.getMonth();
 let currentYear = today.getFullYear();
 
-const eventData = {
-  '2026-03-02': { type: 'water', label: 'Watering', text: 'Morning watering for the main beds.' },
-  '2026-03-03': { type: 'feed', label: 'Fertilizer', text: 'Added nutrients to support early growth.' },
-  '2026-03-05': { type: 'water', label: 'Watering', text: 'Automatic watering cycle completed.' },
-  '2026-03-08': { type: 'water', label: 'Watering', text: 'Watered herb section and tomatoes.' },
-  '2026-03-11': { type: 'water', label: 'Watering', text: 'Scheduled watering for all raised beds.' },
-  '2026-03-12': { type: 'task', label: 'Rain Skip', text: 'Watering was skipped because of rainfall overnight.' },
-  '2026-03-13': { type: 'water', label: 'Watering', text: 'Morning watering completed successfully.' },
-  '2026-03-14': { type: 'water', label: 'Manual Watering', text: 'Extra manual watering added during the evening.' },
-  '2026-03-15': { type: 'water', label: 'Auto Water', text: 'System watered plants after low moisture was detected.' },
-  '2026-03-16': { type: 'today', label: 'Today', text: 'Review the garden dashboard, check soil readings, and confirm this week’s watering plan.' },
-  '2026-03-17': { type: 'water', label: 'Watering Cycle', text: 'Scheduled watering for raised beds and herb section at 7:00 AM.' },
-  '2026-03-19': { type: 'feed', label: 'Fertilizer', text: 'Add a balanced fertilizer mix to support crop growth.' },
-  '2026-03-20': { type: 'task', label: 'Weather Log', text: 'Record rainfall, temperature, and humidity for the week.' },
-  '2026-03-21': { type: 'task', label: 'Harvest Check', text: 'Check crop readiness and inspect leaf health.' },
-  '2026-03-26': { type: 'task', label: 'Soil Inspection', text: 'Review moisture, pH, and nutrient levels in all garden zones.' },
-  '2026-03-29': { type: 'water', label: 'Watering', text: 'Deep watering day for larger plants.' },
-  '2026-03-30': { type: 'task', label: 'Growth Log', text: 'Write down plant height and new growth notes.' },
-  '2026-03-31': { type: 'task', label: 'Monthly Review', text: 'Summarize the month and compare changes in soil and watering data.' },
-  '2026-04-02': { type: 'water', label: 'Watering', text: 'Start the month with a regular watering cycle.' },
-  '2026-04-05': { type: 'feed', label: 'Fertilizer', text: 'Apply compost and nutrients to the beds.' },
-  '2026-04-09': { type: 'task', label: 'Soil Test', text: 'Collect updated soil readings for moisture and pH.' }
-};
+function parseCalendarEvents() {
+  const payloadEl = document.getElementById('calendarEventsData');
+  if (!payloadEl) return [];
+
+  try {
+    const parsed = JSON.parse(payloadEl.textContent || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_err) {
+    return [];
+  }
+}
+
+function eventDateKey(rawDate) {
+  if (!rawDate) return null;
+  return String(rawDate).split('T')[0].split(' ')[0] || null;
+}
+
+function eventType(event) {
+  const fertilizerAmount = Number(event.fertilizer_amount_ml || 0);
+  const fertilizerRatio = Number(event.fertilizer_ratio || 0);
+  return fertilizerAmount > 0 || fertilizerRatio > 0 ? 'feed' : 'water';
+}
+
+function eventLabel(event) {
+  const base = event.event_type ? String(event.event_type).replaceAll('_', ' ') : 'Watering';
+  return base
+    .split(' ')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function eventSummary(event) {
+  const duration = Number(event.duration_seconds || 0);
+  const water = Number(event.water_amount_ml || 0);
+  const fertilizer = Number(event.fertilizer_amount_ml || 0);
+  const by = event.triggered_by ? String(event.triggered_by).replaceAll('_', ' ') : 'system';
+  const parts = [];
+
+  if (duration > 0) parts.push(`Duration ${duration}s`);
+  if (water > 0) parts.push(`Water ${water} ml`);
+  if (fertilizer > 0) parts.push(`Fertilizer ${fertilizer} ml`);
+  parts.push(`Triggered by ${by}`);
+
+  return parts.join(' • ');
+}
+
+const rawEvents = parseCalendarEvents();
+const eventsByDate = rawEvents.reduce((acc, event) => {
+  const key = eventDateKey(event.started_at);
+  if (!key) return acc;
+
+  if (!acc[key]) acc[key] = [];
+  acc[key].push(event);
+  return acc;
+}, {});
+
+Object.values(eventsByDate).forEach((items) => {
+  items.sort((a, b) => String(a.started_at).localeCompare(String(b.started_at)));
+});
+
+function getDayData(year, month, day) {
+  const key = formatKey(year, month, day);
+  const events = eventsByDate[key] || [];
+  if (!events.length) {
+    return {
+      type: 'task',
+      label: 'No Task',
+      text: 'No garden task is scheduled for this day yet.',
+      events: []
+    };
+  }
+
+  const first = events[0];
+  const type = eventType(first);
+  const label = events.length === 1 ? eventLabel(first) : `${events.length} Events`;
+  const text = events.length === 1
+    ? eventSummary(first)
+    : events.map((event) => `${eventLabel(event)} at ${new Date(event.started_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`).join(' • ');
+
+  return { type, label, text, events };
+}
+
+function renderUpcomingTasks() {
+  const list = document.getElementById('upcomingTasksList');
+  if (!list) return;
+
+  const now = new Date();
+  const upcoming = rawEvents
+    .filter((event) => event.started_at && new Date(event.started_at) >= now)
+    .sort((a, b) => String(a.started_at).localeCompare(String(b.started_at)))
+    .slice(0, 5);
+
+  if (!upcoming.length) {
+    list.innerHTML = '<p class="muted-text mb-0">No upcoming watering events found.</p>';
+    return;
+  }
+
+  list.innerHTML = upcoming
+    .map((event, index) => {
+      const when = new Date(event.started_at).toLocaleString('en-US', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit'
+      });
+      const trailingClass = index === upcoming.length - 1 ? ' mb-0' : '';
+      return `
+        <div class="timeline-item${trailingClass}">
+          <h6>${eventLabel(event)}</h6>
+          <small>${when}</small>
+          <p>${eventSummary(event)}</p>
+        </div>
+      `;
+    })
+    .join('');
+}
 
 function formatKey(year, month, day) {
   const m = String(month + 1).padStart(2, '0');
@@ -62,26 +157,24 @@ function renderCalendar(month, year) {
   }
 
   for (let day = 1; day <= daysInMonth; day++) {
-    const dateKey = formatKey(year, month, day);
-    const event = eventData[dateKey];
+    const event = getDayData(year, month, day);
     const cell = document.createElement('button');
     cell.type = 'button';
     cell.className = 'calendar-day';
 
-    if (event?.type === 'water') cell.classList.add('water');
-    if (event?.type === 'feed') cell.classList.add('feed');
+    if (event.events.length && event.type === 'water') cell.classList.add('water');
+    if (event.events.length && event.type === 'feed') cell.classList.add('feed');
     if (year === today.getFullYear() && month === today.getMonth() && day === today.getDate()) cell.classList.add('today');
     if (new Date(year, month, day) < new Date(today.getFullYear(), today.getMonth(), today.getDate())) cell.classList.add('past');
 
-    cell.innerHTML = `<span>${day}</span><small>${event ? event.label : 'No task'}</small>`;
+    cell.innerHTML = `<span>${day}</span><small>${event.label}</small>`;
     cell.addEventListener('click', () => showDayDetails(year, month, day));
     grid.appendChild(cell);
   }
 }
 
 function showDayDetails(year, month, day) {
-  const key = formatKey(year, month, day);
-  const event = eventData[key] || { label: 'No Task', text: 'No garden task is scheduled for this day yet.', type: 'task' };
+  const event = getDayData(year, month, day);
   const selectedDate = new Date(year, month, day).toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
@@ -101,6 +194,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const prevBtn = document.getElementById('prevMonthBtn');
   const nextBtn = document.getElementById('nextMonthBtn');
   const todayBtn = document.getElementById('todayBtn');
+  const generateBtn = document.getElementById('generateScheduleBtn');
+  const generatorStatus = document.getElementById('generatorStatus');
 
   if (prevBtn) {
     prevBtn.addEventListener('click', () => {
@@ -133,6 +228,41 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  if (generateBtn) {
+    generateBtn.addEventListener('click', async () => {
+      const originalLabel = generateBtn.textContent;
+      generateBtn.disabled = true;
+      generateBtn.textContent = 'Generating...';
+      if (generatorStatus) generatorStatus.textContent = 'Running smart generator...';
+
+      try {
+        const response = await fetch('/api/calendar/generate-schedule', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+
+        const payload = await response.json();
+        if (!response.ok || !payload.ok) {
+          const message = payload && payload.error ? payload.error : 'Failed to generate schedule.';
+          throw new Error(message);
+        }
+
+        if (generatorStatus) {
+          generatorStatus.textContent = `Generated ${payload.event_count} events for garden ${payload.garden_id}. Refreshing calendar...`;
+        }
+        window.location.reload();
+      } catch (error) {
+        if (generatorStatus) {
+          generatorStatus.textContent = error instanceof Error ? error.message : 'Generator failed.';
+        }
+      } finally {
+        generateBtn.disabled = false;
+        generateBtn.textContent = originalLabel;
+      }
+    });
+  }
+
   renderCalendar(currentMonth, currentYear);
+  renderUpcomingTasks();
   showDayDetails(today.getFullYear(), today.getMonth(), today.getDate());
 });
