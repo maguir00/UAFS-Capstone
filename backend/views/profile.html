@@ -4,87 +4,274 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PlantPilot | Profile</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='custom.css') }}" />
+
+  <style>
+    .profile-quick-actions {
+      display: flex;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+      margin-top: 1.25rem;
+    }
+
+    .quick-action-bubble {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      background: #ffffff;
+      color: #2e5d34;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 999px;
+      padding: 0.85rem 1.25rem;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.18);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .quick-action-bubble:hover {
+      color: #234b2a;
+      background: #f0fdf4;
+      transform: translateY(-2px);
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.22);
+    }
+
+    .quick-action-bubble.secondary {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+    }
+
+    .quick-action-bubble.secondary:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.32);
+    }
+  </style>
 </head>
+
 <body>
   <section class="page active">
     <div class="container">
+
+      <!-- NAVBAR -->
       <div class="nav-top">
         <a href="/" class="brand">Plant<span>Pilot</span></a>
-        <div class="button-row" style="margin-bottom:0;">
-          <button class="btn btn-secondary" onclick="window.location.href='/'">Home</button>
-          <button class="btn btn-secondary" onclick="window.location.href='/logout'">Log Out</button>
+
+        <div class="nav-actions">
+          <a href="/dashboard" class="btn btn-secondary">Dashboard</a>
+          <a href="/create_garden" class="btn btn-secondary">New Garden</a>
+          <a href="/calendar" class="btn btn-secondary">Calendar</a>
+          <a href="/history" class="btn btn-secondary">History</a>
+          <a href="/logout" class="btn btn-primary">Log Out</a>
         </div>
       </div>
 
-      <div class="hero">
-        <div class="container" style="max-width:700px; margin:auto; text-align:left;">
-          <div class="badge">Your Profile</div>
-          <h1>{{ user_data.name if user_data else 'Unknown User' }}</h1>
-          <p class="lead">Manage your account, garden preferences, and monitoring setup.</p>
+      <!-- PROFILE PAGE -->
+      <main class="profile-page">
 
-          <div class="glass-card" style="padding:30px; margin-top:20px;">
-            {% if user_data %}
-              <h3>Account Details</h3>
-              <p><strong>User ID:</strong> {{ user_data.user_id }}</p>
-              <p><strong>Name:</strong> {{ user_data.name }}</p>
-              <p><strong>Email:</strong> {{ user_data.email }}</p>
-              <p><strong>Joined:</strong> {{ user_data.created_at }}</p>
+        <!-- HERO PROFILE CARD -->
+        <section class="profile-hero">
+          <div class="profile-hero-content">
 
-              <h3>Preferences</h3>
-              <p><strong>Preferred units:</strong> {{ user_data.preferred_units or 'imperial' }}</p>
-              <p><strong>Plant profile:</strong> {{ user_data.plant_type_profile or 'Default' }}</p>
-              <p><strong>Watering sensitivity:</strong> {{ user_data.watering_sensitivity or 'Normal' }}</p>
-              <p><strong>Email alerts:</strong> {{ 'Enabled' if user_data.email_alerts else 'Disabled' }}</p>
-              <p><strong>SMS alerts:</strong> {{ 'Enabled' if user_data.sms_alerts else 'Disabled' }}</p>
+            <div class="profile-avatar-wrap">
+              {% if user_data and user_data.profile_image %}
+                <img
+                  src="{{ user_data.profile_image }}"
+                  alt="{{ user_data.name }} profile picture"
+                  class="profile-avatar"
+                />
+              {% else %}
+                <div class="profile-avatar profile-avatar-placeholder">
+                  {{ (user_data.name[0] if user_data and user_data.name else 'P') | upper }}
+                </div>
+              {% endif %}
 
-              <hr />
-              <h3>Update preferences</h3>
-              <form method="post" action="/profile/update" style="display:grid; gap:12px;">
-                <label>
-                  Preferred units
-                  <select name="preferred_units">
-                    <option value="imperial" {% if user_data.preferred_units == 'imperial' %}selected{% endif %}>Imperial</option>
-                    <option value="metric" {% if user_data.preferred_units == 'metric' %}selected{% endif %}>Metric</option>
-                  </select>
-                </label>
-                <label>
-                  Plant type profile
-                  <input type="text" name="plant_type_profile" value="{{ user_data.plant_type_profile or '' }}" />
-                </label>
-                <label>
-                  Watering sensitivity
-                  <select name="watering_sensitivity">
-                    <option value="low" {% if user_data.watering_sensitivity == 'low' %}selected{% endif %}>Low</option>
-                    <option value="normal" {% if user_data.watering_sensitivity == 'normal' %}selected{% endif %}>Normal</option>
-                    <option value="high" {% if user_data.watering_sensitivity == 'high' %}selected{% endif %}>High</option>
-                  </select>
-                </label>
-                <label>
-                  <input type="checkbox" name="email_alerts" value="1" {% if user_data.email_alerts %}checked{% endif %} /> Email alerts
-                </label>
-                <label>
-                  <input type="checkbox" name="sms_alerts" value="1" {% if user_data.sms_alerts %}checked{% endif %} /> SMS alerts
-                </label>
-                <button type="submit" class="btn btn-primary" style="width:160px;">Save Preferences</button>
+              <form method="post" action="/profile/photo" enctype="multipart/form-data" class="photo-upload-form">
+                <label for="profile_image" class="photo-upload-btn">Change Photo</label>
+                <input id="profile_image" name="profile_image" type="file" accept="image/*" />
               </form>
+            </div>
 
-              <hr />
-              <div style="display: flex; gap: 10px;">
-                <a href="/create_garden" class="btn btn-primary">Create New Garden</a>
-                <a href="/dashboard" class="btn btn-secondary">View Dashboard</a>
+            <div class="profile-hero-text">
+              <div class="badge">🌱 Garden Profile</div>
+              <h1>{{ user_data.name if user_data else 'Unknown User' }}</h1>
+              <p>
+                Manage your garden preferences, alerts, plant profile, and monitoring setup from one simple space.
+              </p>
+
+              <!-- VISIBLE ACTION BUBBLES -->
+              <div class="profile-quick-actions">
+                <a href="/create_garden" class="quick-action-bubble">
+                  🌱 Create New Garden
+                </a>
+
+                <a href="/dashboard" class="quick-action-bubble secondary">
+                  📊 View Dashboard
+                </a>
               </div>
+            </div>
 
-            {% else %}
-              <p>Unable to load user profile. Please <a href="/logout">log in</a> again.</p>
-            {% endif %}
+          </div>
+        </section>
+
+        {% if user_data %}
+
+        <!-- SUMMARY CARDS -->
+        <section class="profile-summary-grid">
+
+          <div class="profile-summary-card">
+            <span class="summary-icon">🌿</span>
+            <small>Plant Profile</small>
+            <strong>{{ user_data.plant_type_profile or 'Default Garden' }}</strong>
           </div>
 
-          <p style="margin-top: 20px;">
-            <a href="/" class="btn btn-secondary">Return to Home</a>
-          </p>
+          <div class="profile-summary-card">
+            <span class="summary-icon">💧</span>
+            <small>Watering Sensitivity</small>
+            <strong>{{ user_data.watering_sensitivity or 'Normal' }}</strong>
+          </div>
+
+          <div class="profile-summary-card">
+            <span class="summary-icon">📏</span>
+            <small>Preferred Units</small>
+            <strong>{{ user_data.preferred_units or 'Imperial' }}</strong>
+          </div>
+
+          <div class="profile-summary-card">
+            <span class="summary-icon">🔔</span>
+            <small>Alerts</small>
+            <strong>
+              Email {{ 'On' if user_data.email_alerts else 'Off' }} /
+              SMS {{ 'On' if user_data.sms_alerts else 'Off' }}
+            </strong>
+          </div>
+
+        </section>
+
+        <!-- MAIN CONTENT -->
+        <section class="profile-layout">
+
+          <!-- LEFT COLUMN -->
+          <div class="profile-column">
+
+            <div class="profile-card">
+              <div class="profile-card-header">
+                <h2>Account Details</h2>
+                <span class="profile-pill">Active</span>
+              </div>
+
+              <div class="profile-info-list">
+                <div class="profile-info-row">
+                  <span>User ID</span>
+                  <strong>{{ user_data.user_id }}</strong>
+                </div>
+
+                <div class="profile-info-row">
+                  <span>Name</span>
+                  <strong>{{ user_data.name }}</strong>
+                </div>
+
+                <div class="profile-info-row">
+                  <span>Email</span>
+                  <strong>{{ user_data.email }}</strong>
+                </div>
+
+                <div class="profile-info-row">
+                  <span>Joined</span>
+                  <strong>{{ user_data.created_at }}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="profile-card garden-tip-card">
+              <span class="tip-icon">☀️</span>
+              <h2>Garden Tip</h2>
+              <p>
+                Keep your plant profile updated so PlantPilot can give better watering and care suggestions.
+              </p>
+            </div>
+
+          </div>
+
+          <!-- RIGHT COLUMN -->
+          <div class="profile-column">
+
+            <div class="profile-card">
+              <div class="profile-card-header">
+                <h2>Update Garden Preferences</h2>
+                <span class="profile-pill soft">Editable</span>
+              </div>
+
+              <form method="post" action="/profile/update" class="profile-form">
+
+                <div class="form-grid">
+                  <label>
+                    Preferred Units
+                    <select name="preferred_units">
+                      <option value="imperial" {% if user_data.preferred_units == 'imperial' %}selected{% endif %}>Imperial</option>
+                      <option value="metric" {% if user_data.preferred_units == 'metric' %}selected{% endif %}>Metric</option>
+                    </select>
+                  </label>
+
+                  <label>
+                    Watering Sensitivity
+                    <select name="watering_sensitivity">
+                      <option value="low" {% if user_data.watering_sensitivity == 'low' %}selected{% endif %}>Low</option>
+                      <option value="normal" {% if user_data.watering_sensitivity == 'normal' %}selected{% endif %}>Normal</option>
+                      <option value="high" {% if user_data.watering_sensitivity == 'high' %}selected{% endif %}>High</option>
+                    </select>
+                  </label>
+                </div>
+
+                <label>
+                  Plant Type Profile
+                  <input
+                    type="text"
+                    name="plant_type_profile"
+                    placeholder="Example: tomatoes, herbs, peppers"
+                    value="{{ user_data.plant_type_profile or '' }}"
+                  />
+                </label>
+
+                <div class="profile-alert-options">
+                  <label class="profile-check-card">
+                    <input type="checkbox" name="email_alerts" value="1" {% if user_data.email_alerts %}checked{% endif %} />
+                    <span>
+                      <strong>Email Alerts</strong>
+                      <small>Receive garden updates by email.</small>
+                    </span>
+                  </label>
+
+                  <label class="profile-check-card">
+                    <input type="checkbox" name="sms_alerts" value="1" {% if user_data.sms_alerts %}checked{% endif %} />
+                    <span>
+                      <strong>SMS Alerts</strong>
+                      <small>Get important watering reminders.</small>
+                    </span>
+                  </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary save-profile-btn">Save Preferences</button>
+
+              </form>
+            </div>
+
+          </div>
+
+        </section>
+
+        {% else %}
+
+        <div class="profile-card">
+          <h2>Unable to load profile</h2>
+          <p>Please <a href="/logout">log in</a> again.</p>
         </div>
-      </div>
+
+        {% endif %}
+
+      </main>
     </div>
   </section>
 </body>

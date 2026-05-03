@@ -1,3 +1,7 @@
+/* =========================================================
+   01. GLOBAL THEME VARIABLES
+   Colors, shadows, borders, and reusable site values
+   ========================================================= */
 
 :root {
   --bg-1: #f4fbf3;
@@ -13,6 +17,11 @@
   --card-shadow: 0 12px 30px rgba(46, 86, 46, 0.08);
 }
 
+/* =========================================================
+   02. GLOBAL RESET + BASE PAGE STYLES
+   Box sizing, smooth scrolling, body background, and links
+   ========================================================= */
+
 * { box-sizing: border-box; }
 
 html { scroll-behavior: smooth; }
@@ -25,29 +34,64 @@ body {
   min-height: 100vh;
 }
 
-.navbar {
-  backdrop-filter: blur(8px);
-  background: rgba(244, 251, 243, 0.85);
-  border-bottom: 1px solid rgba(71, 116, 71, 0.08);
+a {
+  text-decoration: none;
+}
+
+/* =========================================================
+   03. NAVBAR STYLES
+   Sticky top navigation, brand text, and nav links
+   ========================================================= */
+
+.nav-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 22px;
+  margin: 18px 0 10px;
   position: sticky;
-  top: 0;
+  top: 12px;
   z-index: 1000;
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  background: rgba(244, 251, 243, 0.88);
+  border: 1px solid rgba(71, 116, 71, 0.12);
+  box-shadow: 0 10px 24px rgba(46, 86, 46, 0.07);
 }
 
-.navbar-brand {
+.brand {
+  font-size: 1.35rem;
+  font-weight: 800;
   color: var(--green-1);
-  font-weight: 700;
 }
 
-.nav-link {
-  color: var(--green-2);
-  font-weight: 600;
-}
-
-.nav-link:hover,
-.nav-link.active {
+.brand span {
   color: var(--green-3);
 }
+
+.nav-links,
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nav-links a,
+.nav-actions a {
+  color: var(--green-2);
+  font-weight: 700;
+  transition: color 0.2s ease;
+}
+
+.nav-links a:hover,
+.nav-actions a:hover {
+  color: var(--green-3);
+}
+
+/* =========================================================
+   04. BUTTON STYLES
+   Main green buttons and outline buttons
+   ========================================================= */
 
 .btn-garden {
   background: var(--green-3);
@@ -56,11 +100,13 @@ body {
   border-radius: 999px;
   padding: 0.7rem 1.4rem;
   font-weight: 700;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
 .btn-garden:hover {
   background: var(--green-2);
   color: #fff;
+  transform: translateY(-2px);
 }
 
 .btn-outline-garden {
@@ -70,32 +116,88 @@ body {
   padding: 0.7rem 1.4rem;
   font-weight: 700;
   background: transparent;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
 .btn-outline-garden:hover {
   background: var(--green-3);
   color: white;
+  transform: translateY(-2px);
 }
+
+/* =========================================================
+   05. GENERAL PAGE SECTION SPACING
+   Reusable spacing for page sections
+   ========================================================= */
 
 .page-section {
   padding: 5rem 0;
   scroll-margin-top: 90px;
 }
 
+/* =========================================================
+   06. LANDING PAGE / HERO SECTION
+   Main homepage hero, title, text, badges, and hero visuals
+   ========================================================= */
+
+.hero {
+  padding: 4rem 0 5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before,
+.hero::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(22px);
+  z-index: 0;
+}
+
+.hero::before {
+  width: 320px;
+  height: 320px;
+  background: rgba(134, 239, 172, 0.35);
+  top: -80px;
+  left: -80px;
+}
+
+.hero::after {
+  width: 360px;
+  height: 360px;
+  background: rgba(74, 222, 128, 0.22);
+  right: -90px;
+  bottom: -120px;
+}
+
+.hero-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 40px;
+  align-items: center;
+}
+
 .hero-title {
   font-size: clamp(2.3rem, 4vw, 4rem);
   font-weight: 800;
   color: var(--green-1);
+  line-height: 1.05;
 }
 
 .hero-subtext,
 .page-subtext,
-.muted-text {
+.muted-text,
+.lead {
   color: var(--text-soft);
   max-width: 760px;
+  line-height: 1.8;
 }
 
-.soft-badge {
+.soft-badge,
+.badge {
   display: inline-block;
   background: var(--green-5);
   color: var(--green-2);
@@ -103,7 +205,95 @@ body {
   border-radius: 999px;
   font-weight: 700;
   font-size: 0.92rem;
+  border: 1px solid #bbf7d0;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
 }
+
+.button-row {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.visuals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.stack.offset {
+  padding-top: 40px;
+}
+
+.image-card {
+  background: white;
+  border: 1px solid #dcfce7;
+  border-radius: 28px;
+  padding: 12px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.08);
+}
+
+.image-card img {
+  width: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: 22px;
+}
+
+.image-tall img {
+  height: 420px;
+}
+
+.image-medium img {
+  height: 300px;
+}
+
+.info-card {
+  background: linear-gradient(180deg, #166534, #15803d);
+  color: white;
+  border: 1px solid var(--card-border);
+  border-radius: 24px;
+  box-shadow: var(--card-shadow);
+  padding: 1.5rem;
+  height: 100%;
+}
+
+.info-card small {
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #dcfce7;
+  font-weight: 700;
+}
+
+.info-card h2 {
+  margin: 12px 0;
+  font-size: 1.7rem;
+}
+
+.info-card p {
+  color: #f0fdf4;
+  line-height: 1.7;
+  margin-bottom: 0;
+}
+
+/* =========================================================
+   07. SHARED CARD STYLES
+   Glass cards, feature cards, calendar cards, and auth cards
+   ========================================================= */
 
 .glass-card,
 .history-card,
@@ -148,6 +338,11 @@ body {
   box-shadow: 0 16px 36px rgba(46, 86, 46, 0.08);
 }
 
+/* =========================================================
+   08. SECTION HEADINGS + STAT BOXES
+   Small headings, stat display boxes, and feature card text
+   ========================================================= */
+
 .section-heading {
   color: var(--green-1);
   font-size: 1.15rem;
@@ -187,7 +382,13 @@ body {
 .feature-card p {
   color: var(--text-soft);
   margin-bottom: 0;
+  line-height: 1.6;
 }
+
+/* =========================================================
+   09. CALENDAR GRID STYLES
+   Calendar layout, day names, day cards, and event states
+   ========================================================= */
 
 .calendar-grid {
   display: grid;
@@ -256,6 +457,11 @@ body {
   opacity: 0.72;
 }
 
+/* =========================================================
+   10. HISTORY TABLE + TIMELINE STYLES
+   History tables, timeline items, and info lists
+   ========================================================= */
+
 .history-table thead th {
   background: #edf7ed;
   color: var(--green-2);
@@ -309,6 +515,11 @@ body {
   border-bottom: none;
 }
 
+/* =========================================================
+   11. AUTH PAGE FORM STYLES
+   Login/signup cards, form controls, split layout, and links
+   ========================================================= */
+
 .auth-card form .form-control {
   border-radius: 14px;
   padding: 0.9rem 1rem;
@@ -326,16 +537,163 @@ body {
   gap: 1.5rem;
 }
 
+.page-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 0;
+}
+
+.form-wrap {
+  width: min(1020px, 92%);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  align-items: stretch;
+}
+
+.side-panel {
+  border-radius: 28px;
+  overflow: hidden;
+  min-height: 620px;
+  background:
+    linear-gradient(rgba(22, 101, 52, 0.55), rgba(22, 101, 52, 0.55)),
+    url("https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=1200&q=80") center/cover no-repeat;
+  color: white;
+  padding: 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
+}
+
+.signup-side-panel {
+  background:
+    linear-gradient(rgba(21, 128, 61, 0.58), rgba(21, 128, 61, 0.58)),
+    url("https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=1200&q=80") center/cover no-repeat;
+}
+
+.side-panel h2 {
+  font-size: 2rem;
+  margin-bottom: 14px;
+}
+
+.side-panel p {
+  line-height: 1.8;
+  color: #f0fdf4;
+  max-width: 440px;
+}
+
+.form-card {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--card-border);
+  border-radius: 24px;
+  box-shadow: var(--card-shadow);
+  padding: 34px;
+}
+
+.form-card h2 {
+  font-size: 2rem;
+  margin-bottom: 10px;
+  color: #0f172a;
+}
+
+.muted,
+.footer-note {
+  color: #64748b;
+  line-height: 1.7;
+}
+
+.form-card form {
+  display: grid;
+  gap: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.form-card label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.form-card input,
+.form-card select,
+.form-card .form-control {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #cbd5e1;
+  font-size: 1rem;
+  outline: none;
+  background: #fff;
+}
+
+.form-card input:focus,
+.form-card select:focus,
+.form-card .form-control:focus {
+  border-color: #16a34a;
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.12);
+}
+
+.links-row {
+  margin-top: 8px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  color: #475569;
+}
+
+.text-btn {
+  background: none;
+  border: none;
+  color: #15803d;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* =========================================================
+   12. FOOTER STYLES
+   Footer border and background
+   ========================================================= */
+
 footer {
   border-top: 1px solid rgba(71, 116, 71, 0.08);
   background: rgba(244, 251, 243, 0.65);
 }
 
+/* =========================================================
+   13. RESPONSIVE STYLES - TABLET
+   Layout changes for screens 991px and smaller
+   ========================================================= */
+
 @media (max-width: 991px) {
-  .split-auth {
+  .split-auth,
+  .hero-grid,
+  .form-wrap,
+  .features,
+  .visuals {
     grid-template-columns: 1fr;
   }
+
+  .stack.offset {
+    padding-top: 0;
+  }
+
+  .side-panel {
+    min-height: 280px;
+  }
 }
+
+/* =========================================================
+   14. RESPONSIVE STYLES - MOBILE
+   Button, calendar, and card spacing for smaller screens
+   ========================================================= */
 
 @media (max-width: 767px) {
   .cascade-card:nth-child(2) {
@@ -346,7 +704,36 @@ footer {
   .cascade-cards {
     gap: 1rem;
   }
+
+  .calendar-grid {
+    gap: 0.45rem;
+  }
+
+  .day-name,
+  .calendar-day {
+    font-size: 0.85rem;
+    padding: 0.7rem 0.2rem;
+  }
+
+  .calendar-day {
+    min-height: 78px;
+  }
+
+  .button-row {
+    flex-direction: column;
+  }
+
+  .button-row .btn,
+  .btn-garden,
+  .btn-outline-garden {
+    width: 100%;
+  }
 }
+
+/* =========================================================
+   15. PRINT STYLES
+   Keeps calendar/grid content from breaking badly when printed
+   ========================================================= */
 
 @media print {
   .calendar-card,
@@ -362,18 +749,363 @@ footer {
   }
 }
 
-@media (max-width: 767px) {
-  .calendar-grid {
-    gap: 0.45rem;
+
+
+/* =========================================================
+   PlantPilot Garden Profile Page
+    New styles for the user profile page, including the hero section, avatar upload, summary cards, and profile details layout.
+     - Profile hero with background image and overlay
+     - Circular avatar with upload button
+     - Summary cards for quick stats
+     - Two-column layout for profile details
+   ========================================================= */
+
+.profile-page {
+  padding: 2rem 0 4rem;
+}
+
+.profile-hero {
+  background:
+    linear-gradient(135deg, rgba(35, 75, 42, 0.95), rgba(79, 139, 87, 0.92)),
+    url("https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=1600&q=80") center/cover no-repeat;
+  border-radius: 34px;
+  padding: 2rem;
+  box-shadow: 0 20px 45px rgba(46, 86, 46, 0.18);
+  margin-bottom: 1.5rem;
+  overflow: hidden;
+  position: relative;
+}
+
+.profile-hero::after {
+  content: "";
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  right: -80px;
+  top: -80px;
+  background: rgba(230, 244, 232, 0.22);
+  border-radius: 50%;
+  filter: blur(8px);
+}
+
+.profile-hero-content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1.75rem;
+  align-items: center;
+}
+
+.profile-avatar-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+}
+
+.profile-avatar {
+  width: 145px;
+  height: 145px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 16px 35px rgba(0, 0, 0, 0.18);
+  background: #e6f4e8;
+}
+
+.profile-avatar-placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--green-1, #234b2a);
+  font-size: 3.4rem;
+  font-weight: 900;
+}
+
+.photo-upload-form input[type="file"] {
+  display: none;
+}
+
+.photo-upload-btn {
+  display: inline-block;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--green-2, #2e5d34);
+  border-radius: 999px;
+  padding: 0.65rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 800;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+}
+
+.photo-upload-btn:hover {
+  background: #ffffff;
+}
+
+.profile-hero-text .badge {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: none;
+}
+
+.profile-hero-text h1 {
+  color: #ffffff;
+  margin: 0.85rem 0 0.5rem;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+}
+
+.profile-hero-text p {
+  color: #f0fdf4;
+  max-width: 700px;
+  line-height: 1.75;
+}
+
+.profile-quick-actions {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  margin-top: 1.25rem;
+}
+
+.profile-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.profile-summary-card {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--card-border, rgba(71, 116, 71, 0.12));
+  border-radius: 24px;
+  box-shadow: var(--card-shadow, 0 12px 30px rgba(46, 86, 46, 0.08));
+  padding: 1.25rem;
+  min-height: 145px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.summary-icon {
+  font-size: 1.8rem;
+}
+
+.profile-summary-card small {
+  color: var(--text-soft, #5c6f60);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.72rem;
+}
+
+.profile-summary-card strong {
+  color: var(--green-1, #234b2a);
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+.profile-layout {
+  display: grid;
+  grid-template-columns: 0.9fr 1.4fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.profile-column {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.profile-card {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--card-border, rgba(71, 116, 71, 0.12));
+  border-radius: 28px;
+  box-shadow: var(--card-shadow, 0 12px 30px rgba(46, 86, 46, 0.08));
+  padding: 1.75rem;
+}
+
+.profile-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+}
+
+.profile-card h2 {
+  color: var(--green-1, #234b2a);
+  font-size: 1.35rem;
+  margin: 0;
+}
+
+.profile-pill {
+  background: var(--green-3, #4f8b57);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.profile-pill.soft {
+  background: var(--green-5, #e6f4e8);
+  color: var(--green-2, #2e5d34);
+}
+
+.profile-info-list {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.profile-info-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  background: var(--green-5, #e6f4e8);
+  border: 1px solid rgba(79, 139, 87, 0.14);
+  border-radius: 18px;
+  padding: 0.95rem 1rem;
+}
+
+.profile-info-row span {
+  color: var(--text-soft, #5c6f60);
+  font-weight: 700;
+}
+
+.profile-info-row strong {
+  color: var(--green-1, #234b2a);
+  text-align: right;
+  word-break: break-word;
+}
+
+.garden-tip-card {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(230, 244, 232, 0.95));
+}
+
+.tip-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: var(--green-5, #e6f4e8);
+  border-radius: 16px;
+  font-size: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.garden-tip-card p {
+  color: var(--text-soft, #5c6f60);
+  line-height: 1.7;
+}
+
+.profile-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.9rem;
+}
+
+.profile-form label {
+  display: grid;
+  gap: 0.45rem;
+  color: var(--green-2, #2e5d34);
+  font-weight: 800;
+}
+
+.profile-form input,
+.profile-form select {
+  width: 100%;
+  border: 1px solid #d7e8d7;
+  border-radius: 16px;
+  padding: 0.9rem 1rem;
+  font-size: 1rem;
+  background: #ffffff;
+  color: #1f2937;
+  outline: none;
+}
+
+.profile-form input:focus,
+.profile-form select:focus {
+  border-color: var(--green-3, #4f8b57);
+  box-shadow: 0 0 0 4px rgba(79, 139, 87, 0.12);
+}
+
+.profile-alert-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.9rem;
+}
+
+.profile-check-card {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 0.8rem !important;
+  background: var(--green-5, #e6f4e8);
+  border: 1px solid rgba(79, 139, 87, 0.14);
+  border-radius: 20px;
+  padding: 1rem;
+  cursor: pointer;
+}
+
+.profile-check-card input {
+  width: auto;
+  margin-top: 0.25rem;
+}
+
+.profile-check-card strong {
+  display: block;
+  color: var(--green-1, #234b2a);
+}
+
+.profile-check-card small {
+  display: block;
+  color: var(--text-soft, #5c6f60);
+  font-weight: 600;
+  line-height: 1.4;
+  margin-top: 0.25rem;
+}
+
+.save-profile-btn {
+  justify-self: start;
+  margin-top: 0.3rem;
+}
+
+@media (max-width: 1000px) {
+  .profile-summary-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 
-  .day-name,
-  .calendar-day {
-    font-size: 0.85rem;
-    padding: 0.7rem 0.2rem;
+  .profile-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .profile-hero-content {
+    grid-template-columns: 1fr;
+    text-align: center;
   }
 
-  .calendar-day {
-    min-height: 78px;
+  .profile-quick-actions {
+    justify-content: center;
+  }
+
+  .form-grid,
+  .profile-alert-options,
+  .profile-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-info-row {
+    flex-direction: column;
+  }
+
+  .profile-info-row strong {
+    text-align: left;
   }
 }
