@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlantPilot | Set Watering Schedule</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <section class="page active">
+    <div class="container">
+      <div class="nav-top">
+        <a href="/" class="brand">Plant<span>Pilot</span></a>
+        <div class="button-row" style="margin-bottom:0;">
+          <button class="btn btn-secondary" onclick="window.location.href='/profile'">Back to Profile</button>
+          <button class="btn btn-secondary" onclick="window.location.href='/logout'">Log Out</button>
+        </div>
+      </div>
+
+      <div class="hero">
+        <div class="container" style="max-width:700px; margin:auto; text-align:left;">
+          <div class="badge">New Schedule</div>
+          <h1>Set Watering Schedule</h1>
+          <p class="lead">Configure an automatic watering schedule for your garden.</p>
+
+          <div class="glass-card" style="padding:30px; margin-top:20px;">
+            <form method="post" action="/set_schedule" style="display:grid; gap:12px;">
+              <label>
+                Garden
+                <select name="garden_id" required>
+                  <option value="">-- Select a Garden --</option>
+                  {% for garden in gardens %}
+                    <option value="{{ garden.garden_id }}">{{ garden.garden_name }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              
+              <label>
+                Schedule Mode
+                <select name="mode" required>
+                  <option value="manual">Manual</option>
+                  <option value="automatic">Automatic</option>
+                  <option value="smart">Smart (AI-Recommended)</option>
+                </select>
+              </label>
+
+              <label>
+                Start Time
+                <input type="time" name="start_time" required />
+              </label>
+
+              <label>
+                Frequency
+                <select name="frequency" required>
+                  <option value="daily">Daily</option>
+                  <option value="every_2_days">Every 2 Days</option>
+                  <option value="every_3_days">Every 3 Days</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="twice_weekly">Twice Weekly</option>
+                  <option value="monthly">Monthly</option>
+                </select>
+              </label>
+
+              <label>
+                Fertilizer Ratio (optional)
+                <input type="number" name="fertilizer_ratio" placeholder="e.g., 0.5" min="0" max="100" step="0.1" />
+              </label>
+
+              <label>
+                <input type="checkbox" name="enabled" checked />
+                Enable this schedule
+              </label>
+
+              <button type="submit" class="btn btn-primary" style="width:160px;">Create Schedule</button>
+            </form>
+          </div>
+
+          <p style="margin-top: 20px;">
+            <a href="/profile" class="btn btn-secondary">Cancel</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

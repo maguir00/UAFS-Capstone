@@ -238,7 +238,8 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const response = await fetch('/api/calendar/generate-schedule', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' }
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin'
         });
 
         const payload = await response.json();

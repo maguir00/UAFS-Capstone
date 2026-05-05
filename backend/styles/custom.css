@@ -125,6 +125,26 @@ a {
   transform: translateY(-2px);
 }
 
+.action-button {
+  min-width: 190px;
+  max-width: 190px;
+  width: 190px;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.action-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.action-details {
+  flex: 1;
+  min-width: 220px;
+}
+
 /* =========================================================
    05. GENERAL PAGE SECTION SPACING
    Reusable spacing for page sections

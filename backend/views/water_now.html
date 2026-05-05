@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlantPilot | Water Right Now</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <section class="page active">
+    <div class="container">
+      <div class="nav-top">
+        <a href="/" class="brand">Plant<span>Pilot</span></a>
+        <div class="button-row" style="margin-bottom:0;">
+          <button class="btn btn-secondary" onclick="window.location.href='/profile'">Back to Profile</button>
+          <button class="btn btn-secondary" onclick="window.location.href='/logout'">Log Out</button>
+        </div>
+      </div>
+
+      <div class="hero">
+        <div class="container" style="max-width:700px; margin:auto; text-align:left;">
+          <div class="badge">Immediate Action</div>
+          <h1>Water Right Now</h1>
+          <p class="lead">Manually trigger an immediate watering for your garden.</p>
+
+          <div class="glass-card" style="padding:30px; margin-top:20px;">
+            <form method="post" action="/water_now" style="display:grid; gap:12px;">
+              <label>
+                Garden
+                <select name="garden_id" required>
+                  <option value="">-- Select a Garden --</option>
+                  {% for garden in gardens %}
+                    <option value="{{ garden.garden_id }}">{{ garden.garden_name }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+
+              <label>
+                Water Amount (ml)
+                <input type="number" name="water_amount_ml" placeholder="e.g., 500" min="1" max="10000" step="1" required />
+              </label>
+
+              <label>
+                Fertilizer Ratio (optional)
+                <input type="number" name="fertilizer_ratio" placeholder="e.g., 0.5" min="0" max="100" step="0.1" />
+              </label>
+
+              <label>
+                Duration (seconds)
+                <input type="number" name="duration_seconds" placeholder="e.g., 60" min="1" max="3600" step="1" required />
+              </label>
+
+              <button type="submit" class="btn btn-primary" style="width:160px;">Water Now</button>
+            </form>
+          </div>
+
+          <p style="margin-top: 20px;">
+            <a href="/profile" class="btn btn-secondary">Cancel</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

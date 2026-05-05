@@ -34,9 +34,32 @@
         <p class="page-subtext mt-3">
           Keep up with watering days, fertilizer schedules, and routine garden tasks using one interactive calendar view.
         </p>
-        <div class="d-flex align-items-center flex-wrap gap-2 mt-3">
-          <button class="btn btn-garden" id="generateScheduleBtn" type="button">Smart Gardening Generator</button>
-          <span class="muted-text" id="generatorStatus">Uses AI and simulated sensor data to create a 3-day watering plan.</span>
+      </div>
+
+      <div class="calendar-card mb-4">
+        <h3 class="section-heading mb-3">Watering Options</h3>
+        <div class="d-flex flex-column gap-3">
+          <div class="action-row">
+            <button class="btn btn-garden action-button" id="generateScheduleBtn" type="button">Watering Advisor</button>
+            <div class="action-details">
+              <p class="fw-semibold mb-1">Watering Advisor</p>
+              <p class="muted-text mb-0">Uses AI and simulated sensor data to create a 3-day watering plan.</p>
+            </div>
+          </div>
+          <div class="action-row">
+            <a class="btn btn-outline-garden action-button" href="{{ url_for('set_schedule') }}">Set Schedule</a>
+            <div class="action-details">
+              <p class="fw-semibold mb-1">Set Schedule</p>
+              <p class="muted-text mb-0">Create or edit your garden’s watering schedule and task plan.</p>
+            </div>
+          </div>
+          <div class="action-row">
+            <a class="btn btn-outline-garden action-button" href="{{ url_for('water_now') }}">Water Now</a>
+            <div class="action-details">
+              <p class="fw-semibold mb-1">Water Now</p>
+              <p class="muted-text mb-0">Trigger an immediate watering action for your selected garden.</p>
+            </div>
+          </div>
         </div>
       </div>
 

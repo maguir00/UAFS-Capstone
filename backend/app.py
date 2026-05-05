@@ -8,9 +8,11 @@ import json
 import os
 import threading
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from create_dashboard import create_garden_dashboard
 from openai_watering_advisor import build_sensor_payload, get_watering_schedule, save_schedule_to_db
+from apscheduler.schedulers.background import BackgroundScheduler
+
 
 app = Flask(__name__, static_folder="styles", static_url_path="/styles", template_folder="views")
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "super-secret-key")
@@ -305,6 +307,75 @@ def calendar():
                     "ended_at": row["ended_at"].isoformat() if row["ended_at"] else None,
                 }
             )
+
+        cur.execute(
+            """
+            SELECT s.schedule_id, s.garden_id, s.mode, s.start_time, s.frequency, s.fertilizer_ratio, s.enabled
+            FROM schedules s
+            INNER JOIN gardens g ON g.garden_id = s.garden_id
+            WHERE g.user_id = %s AND s.enabled = TRUE
+            """,
+            (session["user_id"],),
+        )
+        schedule_rows = cur.fetchall()
+
+        today = datetime.now().date()
+        now_time = datetime.now().time()
+        end_date = today + timedelta(days=30)
+
+        for schedule in schedule_rows:
+            current_date = today
+            while current_date <= end_date:
+                schedule_time = schedule["start_time"]
+                if isinstance(schedule_time, timedelta):
+                    schedule_time = (datetime.min + schedule_time).time()
+                if current_date == today and schedule_time < now_time:
+                    current_date += timedelta(days=1)
+                    continue
+
+                if schedule["frequency"] == "daily":
+                    pass
+                elif schedule["frequency"] == "every_2_days":
+                    day_offset = (current_date - today).days
+                    if day_offset % 2 != 0:
+                        current_date += timedelta(days=1)
+                        continue
+                elif schedule["frequency"] == "every_3_days":
+                    day_offset = (current_date - today).days
+                    if day_offset % 3 != 0:
+                        current_date += timedelta(days=1)
+                        continue
+                elif schedule["frequency"] == "weekly":
+                    day_offset = (current_date - today).days
+                    if day_offset % 7 != 0:
+                        current_date += timedelta(days=1)
+                        continue
+                elif schedule["frequency"] == "twice_weekly":
+                    day_offset = (current_date - today).days
+                    if day_offset % 3 != 0:
+                        current_date += timedelta(days=1)
+                        continue
+                elif schedule["frequency"] == "monthly":
+                    day_offset = (current_date - today).days
+                    if day_offset % 30 != 0:
+                        current_date += timedelta(days=1)
+                        continue
+
+                calendar_events.append(
+                    {
+                        "event_id": f"schedule-{schedule['schedule_id']}-{current_date.isoformat()}",
+                        "garden_id": schedule["garden_id"],
+                        "event_type": "scheduled",
+                        "water_amount_ml": 0.0,
+                        "fertilizer_amount_ml": float(schedule["fertilizer_ratio"] or 0),
+                        "fertilizer_ratio": float(schedule["fertilizer_ratio"] or 0),
+                        "duration_seconds": 0,
+                        "triggered_by": "schedule",
+                        "started_at": datetime.combine(current_date, schedule_time).isoformat(),
+                        "ended_at": None,
+                    }
+                )
+                current_date += timedelta(days=1)
     except mariadb.Error as e:
         flash(f"Database error: {e}", "error")
     finally:
@@ -315,8 +386,10 @@ def calendar():
 
 
 @app.route("/api/calendar/generate-schedule", methods=["POST"])
-@login_required
 def generate_calendar_schedule():
+    if "user_id" not in session:
+        return jsonify({"ok": False, "error": "User not authenticated"}), 401
+
     conn = None
     try:
         conn = get_db_connection()
@@ -524,6 +597,177 @@ def create_garden():
             conn.close()
 
 
+@app.route("/set_schedule", methods=["GET", "POST"])
+@login_required
+def set_schedule():
+    if request.method == "GET":
+        conn = None
+        gardens = []
+        try:
+            conn = get_db_connection()
+            cur = conn.cursor(dictionary=True)
+            cur.execute(
+                "SELECT garden_id, garden_name FROM gardens WHERE user_id = %s ORDER BY created_at DESC",
+                (session["user_id"],),
+            )
+            gardens = cur.fetchall()
+        except mariadb.Error as e:
+            flash(f"Database error: {e}", "error")
+        finally:
+            if conn:
+                conn.close()
+        
+        if not gardens:
+            flash("Please create a garden first before setting a schedule.", "error")
+            return redirect(url_for("profile"))
+        
+        return render_template("set_schedule.html", gardens=gardens)
+    
+    # POST request - create schedule
+    garden_id = request.form.get("garden_id", "").strip()
+    mode = request.form.get("mode", "").strip()
+    start_time = request.form.get("start_time", "").strip()
+    frequency = request.form.get("frequency", "").strip()
+    fertilizer_ratio = request.form.get("fertilizer_ratio", "0").strip()
+    enabled = bool(request.form.get("enabled", ""))
+
+    # Validation
+    if not garden_id or not mode or not start_time or not frequency:
+        flash("Garden, mode, start time, and frequency are required.", "error")
+        return redirect(url_for("set_schedule"))
+
+    # Verify the garden belongs to the user
+    conn = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(dictionary=True)
+        cur.execute(
+            "SELECT garden_id FROM gardens WHERE garden_id = %s AND user_id = %s",
+            (garden_id, session["user_id"]),
+        )
+        if not cur.fetchone():
+            flash("Invalid garden selection.", "error")
+            return redirect(url_for("set_schedule"))
+
+        # Convert fertilizer_ratio to float
+        try:
+            fertilizer_ratio = float(fertilizer_ratio) if fertilizer_ratio else 0.0
+        except ValueError:
+            flash("Fertilizer ratio must be a valid number.", "error")
+            return redirect(url_for("set_schedule"))
+
+        # Insert the schedule into the database
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO schedules (garden_id, mode, start_time, frequency, fertilizer_ratio, enabled) VALUES (%s, %s, %s, %s, %s, %s)",
+            (garden_id, mode, start_time, frequency, fertilizer_ratio, enabled),
+        )
+        conn.commit()
+        flash("Schedule created successfully.", "success")
+        return redirect(url_for("dashboard", garden_id=garden_id))
+
+    except mariadb.Error as e:
+        flash(f"Database error: {e}", "error")
+        return redirect(url_for("set_schedule"))
+    finally:
+        if conn:
+            conn.close()
+
+
+@app.route("/water_now", methods=["GET", "POST"])
+@login_required
+def water_now():
+    if request.method == "GET":
+        conn = None
+        gardens = []
+        try:
+            conn = get_db_connection()
+            cur = conn.cursor(dictionary=True)
+            cur.execute(
+                "SELECT garden_id, garden_name FROM gardens WHERE user_id = %s ORDER BY created_at DESC",
+                (session["user_id"],),
+            )
+            gardens = cur.fetchall()
+        except mariadb.Error as e:
+            flash(f"Database error: {e}", "error")
+        finally:
+            if conn:
+                conn.close()
+        
+        if not gardens:
+            flash("Please create a garden first before watering.", "error")
+            return redirect(url_for("profile"))
+        
+        return render_template("water_now.html", gardens=gardens)
+    
+    # POST request - log manual watering
+    garden_id = request.form.get("garden_id", "").strip()
+    water_amount_ml = request.form.get("water_amount_ml", "").strip()
+    fertilizer_ratio = request.form.get("fertilizer_ratio", "0").strip()
+    duration_seconds = request.form.get("duration_seconds", "").strip()
+
+    # Validation
+    if not garden_id or not water_amount_ml or not duration_seconds:
+        flash("Garden, water amount, and duration are required.", "error")
+        return redirect(url_for("water_now"))
+
+    # Verify the garden belongs to the user and get pump_id
+    conn = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(dictionary=True)
+        cur.execute(
+            "SELECT garden_id FROM gardens WHERE garden_id = %s AND user_id = %s",
+            (garden_id, session["user_id"]),
+        )
+        if not cur.fetchone():
+            flash("Invalid garden selection.", "error")
+            return redirect(url_for("water_now"))
+
+        # Convert to appropriate types
+        try:
+            water_amount_ml = float(water_amount_ml)
+            fertilizer_ratio = float(fertilizer_ratio) if fertilizer_ratio else 0.0
+            duration_seconds = int(duration_seconds)
+        except ValueError:
+            flash("Invalid input values.", "error")
+            return redirect(url_for("water_now"))
+
+        # Get an active pump for this garden
+        cur.execute(
+            "SELECT pump_id FROM pumps WHERE garden_id = %s AND status = 'active' LIMIT 1",
+            (garden_id,),
+        )
+        pump_row = cur.fetchone()
+        if not pump_row:
+            flash("No active pump found for this garden.", "error")
+            return redirect(url_for("water_now"))
+
+        pump_id = pump_row["pump_id"]
+        fertilizer_amount_ml = fertilizer_ratio * water_amount_ml
+
+        # Log the irrigation event
+        cur = conn.cursor()
+        cur.execute(
+            """
+            INSERT INTO irrigation_events 
+            (garden_id, pump_id, event_type, water_amount_ml, fertilizer_amount_ml, fertilizer_ratio, duration_seconds, triggered_by, started_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """,
+            (garden_id, pump_id, "manual", water_amount_ml, fertilizer_amount_ml, fertilizer_ratio, duration_seconds, "manual", datetime.now()),
+        )
+        conn.commit()
+        flash("Watering request logged successfully.", "success")
+        return redirect(url_for("dashboard", garden_id=garden_id))
+
+    except mariadb.Error as e:
+        flash(f"Database error: {e}", "error")
+        return redirect(url_for("water_now"))
+    finally:
+        if conn:
+            conn.close()
+
+
 @app.route("/logout")
 def logout():
     session.clear()
@@ -609,10 +853,85 @@ def build_panel_url(dashboard_uid: str, panel_id: int, cache_buster: int) -> str
         f"&timezone=browser"
         f"&cb={cache_buster}"
     )
+    
+def get_schedules_to_run():
+    conn = get_db_connection()
+    cur = conn.cursor(dictionary=True)
+    now = datetime.now()
+    thirty_min_ago = (now - timedelta(minutes=30)).time()
+    current_time = now.time()
+    
+    query = """
+    SELECT s.schedule_id, s.garden_id, s.mode, s.start_time, s.frequency, s.fertilizer_ratio, s.enabled, g.pi_device_id
+    FROM schedules s
+    JOIN gardens g ON s.garden_id = g.garden_id
+    WHERE s.enabled = TRUE AND s.start_time BETWEEN %s AND %s
+    """
+    cur.execute(query, (thirty_min_ago, current_time))
+    schedules = cur.fetchall()
+    conn.close()
+    return schedules
 
+def calculate_irrigation_details(schedule):
+    # Placeholder values that we will need to change by having either the agent, set schedule, or manual schedule choose and put into the DB.
+    water_amount_ml = 500.0 
+    fertilizer_amount_ml = schedule['fertilizer_ratio'] * water_amount_ml
+    return duration_seconds, water_amount_ml, fertilizer_amount_ml
 
+def log_irrigation_event(garden_id, pump_id, schedule_id, event_type, water_amount_ml, fertilizer_amount_ml, fertilizer_ratio, duration_seconds, triggered_by):
+    conn = get_db_connection()
+    cur = conn.cursor()
+    query = """
+    INSERT INTO irrigation_events (garden_id, pump_id, schedule_id, event_type, water_amount_ml, fertilizer_amount_ml, fertilizer_ratio, duration_seconds, triggered_by, started_at)
+    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+    """
+    started_at = datetime.now()
+    cur.execute(query, (garden_id, pump_id, schedule_id, event_type, water_amount_ml, fertilizer_amount_ml, fertilizer_ratio, duration_seconds, triggered_by, started_at))
+    conn.commit()
+    conn.close()
+
+def check_and_trigger_schedules():
+    schedules = get_schedules_to_run()
+    for schedule in schedules:
+        pi_device_id = schedule['pi_device_id']
+        if not pi_device_id:
+            continue  # Skips if there is no Pi device ID
+        
+        # Query pump_id for the garden (assume first active pump)
+        conn = get_db_connection()
+        cur = conn.cursor(dictionary=True)
+        cur.execute("SELECT pump_id FROM pumps WHERE garden_id = %s AND status = 'active' LIMIT 1", (schedule['garden_id'],))
+        pump_row = cur.fetchone()
+        conn.close()
+        if not pump_row:
+            continue  # No pump available
+        pump_id = pump_row['pump_id']
+        
+        duration_seconds, water_amount_ml, fertilizer_amount_ml = calculate_irrigation_details(schedule)
+        
+        # Send MQTT signal to Pi to start irrigation
+        payload = json.dumps({
+            'pi_device_id': pi_device_id,
+            'command': 'irrigate',
+            'pump_id': pump_id,
+            'duration_seconds': duration_seconds,
+            'water_amount_ml': water_amount_ml,
+            'fertilizer_amount_ml': fertilizer_amount_ml,
+            'fertilizer_ratio': schedule['fertilizer_ratio']
+        })
+        client.publish("plantpilot/commands", payload)
+        
+        # Log the event (assuming trigger is successful)
+        log_irrigation_event(
+            schedule['garden_id'], pump_id, schedule['schedule_id'], 'scheduled',
+            water_amount_ml, fertilizer_amount_ml, schedule['fertilizer_ratio'], duration_seconds, 'schedule'
+        )
 
 if __name__ == "__main__":
     load_device_mapping()
     threading.Thread(target=mqtt_loop, daemon=True).start()
+    # Scheduler to check and trigger schedules every 30 minutes
+    scheduler = BackgroundScheduler()
+    scheduler.add_job(check_and_trigger_schedules, 'interval', minutes=30)
+    scheduler.start()
     app.run(host="0.0.0.0", port=5000, debug=True)
