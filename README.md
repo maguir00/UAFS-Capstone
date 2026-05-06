@@ -281,6 +281,16 @@ chmod +x setup.sh
 ./setup.sh
 ```
 
+## Database Schema Updates for Teammates
+
+- Fresh setup: no extra action required. `setup.sh` runs `database/init/setup_db.sh`, which applies `schema.sql`.
+- Existing local DB volume: restart `flask-server` and the app applies safe startup migrations (`ALTER TABLE ... IF NOT EXISTS`) for new columns such as `gardens.crop_type` and `irrigation_events.reason`.
+- Optional manual migration (if needed):
+
+```bash
+docker compose exec -T mariadb mariadb -uroot -p"$DB_ROOT_PASSWORD" -D "$DB_NAME" -e "ALTER TABLE gardens ADD COLUMN IF NOT EXISTS crop_type VARCHAR(100); ALTER TABLE irrigation_events ADD COLUMN IF NOT EXISTS reason TEXT;"
+```
+
 The setup script will:
 
 - Install Docker (if needed)

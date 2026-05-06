@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS gardens (
     garden_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     garden_name VARCHAR(100) NOT NULL,
+    crop_type VARCHAR(100),
     location VARCHAR(150),
     pi_device_id VARCHAR(100),
     dashboard_uid VARCHAR(50),
@@ -103,6 +104,7 @@ CREATE TABLE IF NOT EXISTS irrigation_events (
     schedule_id INT NULL,
     agent_decision_id INT NULL,
     event_type VARCHAR(50) NOT NULL,
+    reason TEXT,
     water_amount_ml DECIMAL(10,2) DEFAULT 0.00,
     fertilizer_amount_ml DECIMAL(10,2) DEFAULT 0.00,
     fertilizer_ratio DECIMAL(5,2) DEFAULT 0.00,
@@ -135,3 +137,9 @@ CREATE INDEX IF NOT EXISTS idx_agent_decisions_garden_time
 
 -- Add pi_device_id column if it doesn't exist (for existing databases)
 ALTER TABLE gardens ADD COLUMN IF NOT EXISTS pi_device_id VARCHAR(100);
+
+-- Add crop_type column if it doesn't exist (for existing databases)
+ALTER TABLE gardens ADD COLUMN IF NOT EXISTS crop_type VARCHAR(100);
+
+-- Add reason column if it doesn't exist (for existing databases)
+ALTER TABLE irrigation_events ADD COLUMN IF NOT EXISTS reason TEXT;

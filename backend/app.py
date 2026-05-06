@@ -67,6 +67,23 @@ def get_db_connection():
     return mariadb.connect(**DB_CONFIG)
 
 
+def run_startup_migrations():
+    """Apply lightweight, backward-compatible schema migrations on boot."""
+    conn = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("ALTER TABLE gardens ADD COLUMN IF NOT EXISTS crop_type VARCHAR(100)")
+        cur.execute("ALTER TABLE irrigation_events ADD COLUMN IF NOT EXISTS reason TEXT")
+        conn.commit()
+        print("Startup migrations complete")
+    except mariadb.Error as e:
+        print(f"Warning: Startup migrations failed: {e}")
+    finally:
+        if conn:
+            conn.close()
+
+
 def load_device_mapping():
     """Load device_id to garden_id mapping from database at startup."""
     try:
@@ -261,19 +278,43 @@ def login():
 @app.route("/calendar")
 def calendar():
     if "user_id" not in session:
-        return render_template("calendar.html", calendar_events=[])
+        return render_template("calendar.html", calendar_events=[], gardens=[], selected_garden_id=None)
 
     conn = None
     calendar_events = []
+    gardens = []
+    selected_garden_id = None
     try:
         conn = get_db_connection()
         cur = conn.cursor(dictionary=True)
+
         cur.execute(
             """
+            SELECT garden_id, garden_name
+            FROM gardens
+            WHERE user_id = %s
+            ORDER BY created_at DESC
+            """,
+            (session["user_id"],),
+        )
+        gardens = cur.fetchall()
+
+        requested_garden_id = request.args.get("garden_id", type=int)
+        garden_ids = {g["garden_id"] for g in gardens}
+        if requested_garden_id and requested_garden_id in garden_ids:
+            selected_garden_id = requested_garden_id
+        elif requested_garden_id and requested_garden_id not in garden_ids:
+            flash("Invalid garden selected.", "error")
+            selected_garden_id = gardens[0]["garden_id"] if gardens else None
+        else:
+            selected_garden_id = gardens[0]["garden_id"] if gardens else None
+
+        event_query = """
             SELECT
                 ie.event_id,
                 ie.garden_id,
                 ie.event_type,
+                ie.reason,
                 ie.water_amount_ml,
                 ie.fertilizer_amount_ml,
                 ie.fertilizer_ratio,
@@ -286,9 +327,16 @@ def calendar():
             WHERE g.user_id = %s
               AND ie.started_at >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
               AND ie.started_at <= DATE_ADD(NOW(), INTERVAL 12 MONTH)
-            ORDER BY ie.started_at ASC
-            """,
-            (session["user_id"],),
+        """
+        event_params = [session["user_id"]]
+        if selected_garden_id:
+            event_query += " AND ie.garden_id = %s"
+            event_params.append(selected_garden_id)
+        event_query += " ORDER BY ie.started_at ASC"
+
+        cur.execute(
+            event_query,
+            tuple(event_params),
         )
         rows = cur.fetchall()
 
@@ -298,6 +346,7 @@ def calendar():
                     "event_id": row["event_id"],
                     "garden_id": row["garden_id"],
                     "event_type": row["event_type"],
+                    "reason": row["reason"],
                     "water_amount_ml": float(row["water_amount_ml"] or 0),
                     "fertilizer_amount_ml": float(row["fertilizer_amount_ml"] or 0),
                     "fertilizer_ratio": float(row["fertilizer_ratio"] or 0),
@@ -308,15 +357,18 @@ def calendar():
                 }
             )
 
-        cur.execute(
-            """
+        schedule_query = """
             SELECT s.schedule_id, s.garden_id, s.mode, s.start_time, s.frequency, s.fertilizer_ratio, s.enabled
             FROM schedules s
             INNER JOIN gardens g ON g.garden_id = s.garden_id
             WHERE g.user_id = %s AND s.enabled = TRUE
-            """,
-            (session["user_id"],),
-        )
+        """
+        schedule_params = [session["user_id"]]
+        if selected_garden_id:
+            schedule_query += " AND s.garden_id = %s"
+            schedule_params.append(selected_garden_id)
+
+        cur.execute(schedule_query, tuple(schedule_params))
         schedule_rows = cur.fetchall()
 
         today = datetime.now().date()
@@ -382,7 +434,12 @@ def calendar():
         if conn:
             conn.close()
 
-    return render_template("calendar.html", calendar_events=calendar_events)
+    return render_template(
+        "calendar.html",
+        calendar_events=calendar_events,
+        gardens=gardens,
+        selected_garden_id=selected_garden_id,
+    )
 
 
 @app.route("/api/calendar/generate-schedule", methods=["POST"])
@@ -395,16 +452,34 @@ def generate_calendar_schedule():
         conn = get_db_connection()
         cur = conn.cursor(dictionary=True)
 
-        cur.execute(
-            """
-            SELECT garden_id, pi_device_id
-            FROM gardens
-            WHERE user_id = %s
-            ORDER BY created_at DESC
-            LIMIT 1
-            """,
-            (session["user_id"],),
-        )
+        payload = request.get_json(silent=True) or {}
+        requested_garden_id = payload.get("garden_id")
+        try:
+            requested_garden_id = int(requested_garden_id) if requested_garden_id is not None else None
+        except (TypeError, ValueError):
+            return jsonify({"ok": False, "error": "Invalid garden_id."}), 400
+
+        if requested_garden_id:
+            cur.execute(
+                """
+                SELECT garden_id, pi_device_id, crop_type
+                FROM gardens
+                WHERE user_id = %s AND garden_id = %s
+                LIMIT 1
+                """,
+                (session["user_id"], requested_garden_id),
+            )
+        else:
+            cur.execute(
+                """
+                SELECT garden_id, pi_device_id, crop_type
+                FROM gardens
+                WHERE user_id = %s
+                ORDER BY created_at DESC
+                LIMIT 1
+                """,
+                (session["user_id"],),
+            )
         garden_row = cur.fetchone()
 
         if not garden_row:
@@ -412,16 +487,18 @@ def generate_calendar_schedule():
             cur = conn.cursor()
             cur.execute(
                 """
-                INSERT INTO gardens (user_id, garden_name, location, pi_device_id)
-                VALUES (%s, %s, %s, %s)
+                INSERT INTO gardens (user_id, garden_name, crop_type, location, pi_device_id)
+                VALUES (%s, %s, %s, %s, %s)
                 """,
-                (session["user_id"], "My Garden", "Auto-created", default_device_id),
+                (session["user_id"], "My Garden", "Unknown", "Auto-created", default_device_id),
             )
             garden_id = int(cur.lastrowid)
             conn.commit()
             device_to_garden[default_device_id] = garden_id
+            crop_type = "Unknown"
         else:
             garden_id = int(garden_row["garden_id"])
+            crop_type = (garden_row.get("crop_type") or "Unknown").strip()
 
         cur.execute(
             """
@@ -465,6 +542,7 @@ def generate_calendar_schedule():
             potassium=None,
         )
         sensor_payload = build_sensor_payload(args)
+        sensor_payload["crop_type"] = crop_type
         schedule = get_watering_schedule(
             os.getenv("OPENAI_MODEL", "gpt-4.1-mini"), sensor_payload, datetime.now()
         )
@@ -549,6 +627,7 @@ def create_garden():
     
     # POST request - create garden
     garden_name = request.form.get("garden_name", "").strip()
+    crop_type = request.form.get("crop_type", "").strip()
     location = request.form.get("location", "").strip()
     pi_device_id = request.form.get("pi_device_id", "").strip()
 
@@ -560,13 +639,17 @@ def create_garden():
         flash("Pi device ID is required.", "error")
         return redirect(url_for("create_garden"))
 
+    if not crop_type:
+        flash("Crop type is required.", "error")
+        return redirect(url_for("create_garden"))
+
     conn = None
     try:
         conn = get_db_connection()
         cur = conn.cursor()
         cur.execute(
-            "INSERT INTO gardens (user_id, garden_name, location, pi_device_id) VALUES (%s, %s, %s, %s)",
-            (session["user_id"], garden_name, location, pi_device_id),
+            "INSERT INTO gardens (user_id, garden_name, crop_type, location, pi_device_id) VALUES (%s, %s, %s, %s, %s)",
+            (session["user_id"], garden_name, crop_type, location, pi_device_id),
         )
         garden_id = cur.lastrowid
         conn.commit()
@@ -928,6 +1011,7 @@ def check_and_trigger_schedules():
         )
 
 if __name__ == "__main__":
+    run_startup_migrations()
     load_device_mapping()
     threading.Thread(target=mqtt_loop, daemon=True).start()
     # Scheduler to check and trigger schedules every 30 minutes

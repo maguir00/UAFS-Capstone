@@ -40,12 +40,14 @@ function eventSummary(event) {
   const water = Number(event.water_amount_ml || 0);
   const fertilizer = Number(event.fertilizer_amount_ml || 0);
   const by = event.triggered_by ? String(event.triggered_by).replaceAll('_', ' ') : 'system';
+  const reason = event.reason ? String(event.reason).trim() : '';
   const parts = [];
 
   if (duration > 0) parts.push(`Duration ${duration}s`);
   if (water > 0) parts.push(`Water ${water} ml`);
   if (fertilizer > 0) parts.push(`Fertilizer ${fertilizer} ml`);
   parts.push(`Triggered by ${by}`);
+  if (reason) parts.push(`Reason: ${reason}`);
 
   return parts.join(' • ');
 }
@@ -81,7 +83,11 @@ function getDayData(year, month, day) {
   const label = events.length === 1 ? eventLabel(first) : `${events.length} Events`;
   const text = events.length === 1
     ? eventSummary(first)
-    : events.map((event) => `${eventLabel(event)} at ${new Date(event.started_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`).join(' • ');
+    : events.map((event) => {
+      const time = new Date(event.started_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      const reason = event.reason ? ` (${event.reason})` : '';
+      return `${eventLabel(event)} at ${time}${reason}`;
+    }).join(' • ');
 
   return { type, label, text, events };
 }
@@ -111,11 +117,15 @@ function renderUpcomingTasks() {
         minute: '2-digit'
       });
       const trailingClass = index === upcoming.length - 1 ? ' mb-0' : '';
+      const reasonMarkup = event.reason
+        ? `<span class="reason-pill">Reason: ${event.reason}</span>`
+        : '';
       return `
         <div class="timeline-item${trailingClass}">
           <h6>${eventLabel(event)}</h6>
           <small>${when}</small>
           <p>${eventSummary(event)}</p>
+          ${reasonMarkup}
         </div>
       `;
     })
@@ -195,7 +205,25 @@ document.addEventListener('DOMContentLoaded', () => {
   const nextBtn = document.getElementById('nextMonthBtn');
   const todayBtn = document.getElementById('todayBtn');
   const generateBtn = document.getElementById('generateScheduleBtn');
+  const gardenSelect = document.getElementById('gardenSelect');
   const generatorStatus = document.getElementById('generatorStatus');
+
+  function selectedGardenId() {
+    if (!gardenSelect || !gardenSelect.value) return null;
+    const parsed = Number(gardenSelect.value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  if (gardenSelect) {
+    const handleGardenSelect = () => {
+      const gardenId = selectedGardenId();
+      const target = gardenId ? `/calendar?garden_id=${gardenId}` : '/calendar';
+      window.location.href = target;
+    };
+
+    gardenSelect.addEventListener('change', handleGardenSelect);
+    gardenSelect.addEventListener('input', handleGardenSelect);
+  }
 
   if (prevBtn) {
     prevBtn.addEventListener('click', () => {
@@ -239,6 +267,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const response = await fetch('/api/calendar/generate-schedule', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ garden_id: selectedGardenId() }),
           credentials: 'same-origin'
         });
 

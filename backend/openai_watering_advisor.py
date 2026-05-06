@@ -141,6 +141,7 @@ def build_prompt(sensor_payload: Dict[str, Any], now: datetime) -> str:
         "- Include 2 to 3 events per day, spaced at least 4 hours apart.\n"
         "- water_pct + food_pct must equal 100 for every event.\n"
         "- duration_seconds must be between 1 and 120.\n"
+        "- If crop_type is present in the sensor data, tailor the plan to that crop's typical watering needs.\n"
         "- Adjust frequency and duration based on sensor conditions "
         "(dry soil → more/longer events; wet soil → fewer/shorter events).\n\n"
         f"Sensor data:\n{json.dumps(sensor_payload, indent=2)}"
@@ -293,15 +294,17 @@ def save_schedule_to_db(
                 """
                 INSERT INTO irrigation_events
                     (garden_id, pump_id, agent_decision_id, event_type,
+                     reason,
                      water_amount_ml, fertilizer_amount_ml, fertilizer_ratio,
                      duration_seconds, triggered_by, started_at, ended_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     garden_id,
                     pump_id,
                     decision_id,
                     "scheduled",
+                    str(event.get("reason", "")).strip() or None,
                     0.0,
                     0.0,
                     fertilizer_ratio,
