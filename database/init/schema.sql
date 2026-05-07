@@ -141,5 +141,8 @@ ALTER TABLE gardens ADD COLUMN IF NOT EXISTS pi_device_id VARCHAR(100);
 -- Add crop_type column if it doesn't exist (for existing databases)
 ALTER TABLE gardens ADD COLUMN IF NOT EXISTS crop_type VARCHAR(100);
 
+-- Add dashboard_uid column if it doesn't exist (for existing databases)
+ALTER TABLE gardens ADD COLUMN IF NOT EXISTS dashboard_uid VARCHAR(50);
+
 -- Add reason column if it doesn't exist (for existing databases)
 ALTER TABLE irrigation_events ADD COLUMN IF NOT EXISTS reason TEXT;

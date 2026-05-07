@@ -73,6 +73,7 @@ def run_startup_migrations():
     try:
         conn = get_db_connection()
         cur = conn.cursor()
+        cur.execute("ALTER TABLE gardens ADD COLUMN IF NOT EXISTS dashboard_uid VARCHAR(50)")
         cur.execute("ALTER TABLE gardens ADD COLUMN IF NOT EXISTS crop_type VARCHAR(100)")
         cur.execute("ALTER TABLE irrigation_events ADD COLUMN IF NOT EXISTS reason TEXT")
         conn.commit()
