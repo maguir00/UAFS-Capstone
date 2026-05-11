@@ -563,8 +563,64 @@ def generate_calendar_schedule():
     )
 
 @app.route("/history")
+@login_required
 def history():
-    return render_template("history.html")
+    conn = None
+    gardens = []
+    selected_garden = None
+    schedule_rows = []
+    event_rows = []
+
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(dictionary=True)
+        cur.execute(
+            "SELECT garden_id, garden_name, location, crop_type, created_at FROM gardens WHERE user_id = %s ORDER BY created_at DESC",
+            (session["user_id"],),
+        )
+        gardens = cur.fetchall()
+
+        selected_garden_id = request.args.get("garden_id", type=int)
+        if selected_garden_id:
+            selected_garden = next((g for g in gardens if g["garden_id"] == selected_garden_id), None)
+
+        if not selected_garden and gardens:
+            selected_garden = gardens[0]
+            selected_garden_id = selected_garden["garden_id"]
+
+        if selected_garden:
+            cur.execute(
+                "SELECT schedule_id, mode, start_time, frequency, fertilizer_ratio, enabled FROM schedules WHERE garden_id = %s ORDER BY schedule_id DESC",
+                (selected_garden_id,),
+            )
+            schedule_rows = cur.fetchall()
+            for schedule in schedule_rows:
+                start_time = schedule.get("start_time")
+                if isinstance(start_time, timedelta):
+                    start_time = (datetime.min + start_time).time()
+                if start_time is not None:
+                    schedule["start_time_str"] = start_time.strftime("%I:%M %p")
+                else:
+                    schedule["start_time_str"] = "—"
+
+            cur.execute(
+                "SELECT event_id, event_type, reason, water_amount_ml, fertilizer_amount_ml, fertilizer_ratio, duration_seconds, triggered_by, started_at FROM irrigation_events WHERE garden_id = %s ORDER BY started_at DESC LIMIT 12",
+                (selected_garden_id,),
+            )
+            event_rows = cur.fetchall()
+    except mariadb.Error as e:
+        flash(f"Database error: {e}", "error")
+    finally:
+        if conn:
+            conn.close()
+
+    return render_template(
+        "history.html",
+        gardens=gardens,
+        selected_garden=selected_garden,
+        schedule_rows=schedule_rows,
+        event_rows=event_rows,
+    )
 
 @app.route("/profile")
 @login_required
